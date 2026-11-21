@@ -2037,14 +2037,20 @@ const BOSS_IMAGE_SRC = { hawk: "../images/boss-hawk.jpg", snake: "../images/boss
 // dile göre ÇEVRİLMEZ, her dilde aynı kalır (kullanıcı talebi: kısa
 // yerelleştirilmiş adın yanında parantez içinde de görünsün).
 const BOSS_ORIGINAL_NAME = { hawk: "Sky-Held Hawk", snake: "Ophidillain" };
+// Oyunun kendi ikon rengiyle AYNI (Sky-Held Hawk = kırmızı/saldırı rozeti,
+// Ophidillain = mavi/savunma rozeti, bkz. kullanıcının attığı ekran
+// görüntüleri) - element-badge'teki fire/water renkleriyle AYNI paleti
+// kullanır, böylece iki boss ikisi de soluklaştığında bile (seçici
+// widget'ında "kapalı" durum) çerçeve renginden ayırt edilebilir.
+const BOSS_RING_COLOR = { hawk: "#C23B3B", snake: "#1E6FB8" };
 
-/** Şahin/Yılan boss'u için gerçek oyun görseliyle dairesel bir rozet üretir. */
+/** Şahin/Yılan boss'u için gerçek oyun görseliyle, saldırı/savunma rengine göre çerçeveli dairesel bir rozet üretir. */
 export function bossBadge(kind, size) {
   const src = BOSS_IMAGE_SRC[kind];
   if (!src) return "";
   const px = size || 22;
   const title = t(kind === "hawk" ? "lblHawkBoss" : "lblSnakeBoss");
-  return `<span class="boss-badge" style="width:${px}px; height:${px}px;" title="${title}"><img src="${src}" alt=""></span>`;
+  return `<span class="boss-badge" style="--boss-ring:${BOSS_RING_COLOR[kind]}; width:${px}px; height:${px}px;" title="${title}"><img src="${src}" alt=""></span>`;
 }
 
 /**
