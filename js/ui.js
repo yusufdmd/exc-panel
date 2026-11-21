@@ -2050,7 +2050,12 @@ export function bossBadge(kind, size) {
   if (!src) return "";
   const px = size || 22;
   const title = t(kind === "hawk" ? "lblHawkBoss" : "lblSnakeBoss");
-  return `<span class="boss-badge" style="--boss-ring:${BOSS_RING_COLOR[kind]}; width:${px}px; height:${px}px;" title="${title}"><img src="${src}" alt=""></span>`;
+  // Oyundaki rozetlerle AYNI: Sky-Held Hawk = saldırı (⚔️), Ophidillain =
+  // savunma (🛡️) - rozetin sağ-alt köşesine küçük bir rozet olarak eklenir,
+  // böylece üye/öneri LİSTELERİNDEKİ küçük boyutta da (ayrı bir satır/metin
+  // etiketi olmadan, tek satıra sığacak şekilde) görünür (kullanıcı talebi).
+  const roleIcon = kind === "hawk" ? "⚔️" : "🛡️";
+  return `<span class="boss-badge" style="--boss-ring:${BOSS_RING_COLOR[kind]}; width:${px}px; height:${px}px;" title="${title}"><img src="${src}" alt=""><span class="boss-role-badge">${roleIcon}</span></span>`;
 }
 
 /**
@@ -2070,13 +2075,10 @@ export function buildBossPicker(containerId, handlerFnName) {
     const title = t(kind === "hawk" ? "lblHawkBoss" : "lblSnakeBoss");
     const shortName = t(kind === "hawk" ? "bossShortHawk" : "bossShortSnake");
     const label = `${shortName} (${BOSS_ORIGINAL_NAME[kind]})`;
-    // Oyundaki rozetlerle AYNI: Sky-Held Hawk = saldırı (⚔️), Ophidillain =
-    // savunma (🛡️) - kullanıcının attığı ekran görüntüsündeki küçük
-    // ikonların aynısı, rozetin hemen altında (kullanıcı talebi).
-    const roleIcon = kind === "hawk" ? "⚔️" : "🛡️";
+    // Saldırı/savunma rozeti artık bossBadge()'in KENDİSİNDE (sağ-alt köşe
+    // rozeti) - burada ayrıca tekrar edilmez.
     return `<div class="boss-opt" data-boss="${kind}" onclick="${fn}('${containerId}','${kind}')" title="${title}">
       ${bossBadge(kind, 32)}
-      <span class="boss-role-icon">${roleIcon}</span>
       <div class="boss-opt-label">${escapeHtml(label)}</div>
     </div>`;
   }).join("");

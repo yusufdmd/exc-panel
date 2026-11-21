@@ -337,24 +337,35 @@ th.th-team span{ cursor:pointer; }
    sadece o boss varsa gösterilir - element-opt'tan FARKI: karşılıklı
    dışlayan tek seçim değil, BAĞIMSIZ iki açma/kapama olması. */
 .boss-badge{
-  display:inline-flex; align-items:center; justify-content:center; border-radius:50%;
-  overflow:hidden; flex-shrink:0; border:2px solid var(--boss-ring, rgba(255,255,255,0.25));
+  position:relative; display:inline-flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.boss-badge img{
+  width:100%; height:100%; object-fit:cover; object-position:50% 13%; display:block;
+  border-radius:50%; border:2px solid var(--boss-ring, rgba(255,255,255,0.25));
   box-shadow: 0 0 0 1px rgba(0,0,0,0.25) inset;
 }
-.boss-badge img{ width:100%; height:100%; object-fit:cover; object-position:50% 13%; display:block; }
+/* Saldırı/savunma ikonu (⚔️/🛡️) - rozetin sağ-alt köşesinde küçük bir rozet,
+   dairenin dışına taşabilsin diye .boss-badge'in KENDİSİ overflow:hidden
+   DEĞİL (sadece img kendi border-radius'uyla daireleşir). */
+.boss-role-badge{
+  position:absolute; right:-3px; bottom:-3px; font-size:10px; line-height:1;
+  background:var(--bg-panel); border-radius:50%; padding:1px 2px;
+  box-shadow:0 0 0 1px rgba(0,0,0,0.3);
+}
 .boss-opt{
   display:flex; flex-direction:column; align-items:center; gap:4px;
   padding:6px; border-radius:12px; border:2px solid transparent; cursor:pointer;
   transition: border-color .15s, transform .15s;
 }
 .boss-opt .boss-badge img{ filter:grayscale(1) brightness(0.7); opacity:0.5; transition: filter .15s, opacity .15s; }
+.boss-opt .boss-badge .boss-role-badge{ opacity:0.5; filter:grayscale(0.6); transition: opacity .15s, filter .15s; }
 .boss-opt:hover{ transform:translateY(-2px); }
 .boss-opt.active{ border-color:var(--gold-ink); background: rgba(224,166,58,0.1); }
 .boss-opt.active .boss-badge img{ filter:none; opacity:1; }
+.boss-opt.active .boss-badge .boss-role-badge{ opacity:1; filter:none; }
 .boss-opt-label{ font-size:11px; line-height:1; color:var(--text-dim); transition: color .15s; }
 .boss-opt.active .boss-opt-label{ color:var(--gold-ink); font-weight:600; }
-.boss-role-icon{ font-size:13px; line-height:1; opacity:0.55; filter:grayscale(0.6); transition: opacity .15s, filter .15s; }
-.boss-opt.active .boss-role-icon{ opacity:1; filter:none; }
 
 /* "Katılım Panosu" (bkz. engagement.js -> openEngagementBoardModal): görünüm
    Discord'a giden görselle ortak şablondan (js/engagementBoardTemplate.js)

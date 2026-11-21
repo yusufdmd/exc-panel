@@ -184,7 +184,13 @@ export function renderMembers() {
       <td class="member-id admin-only">${member.discordId ? `<span style="cursor:copy;" data-discord-id="${escapeHtml(member.discordId)}" onclick="copyDiscordId(this.dataset.discordId)" title="${t("copyDiscordIdTitle")}">${escapeHtml(member.discordId)}</span>` : "—"}</td>
       <td class="num-cell" title="${Number(member.power) || 0}">${powerCell}</td>
       <td class="num-cell">${escapeHtml(String(member.campLevel || "-"))}</td>
-      <td class="num-cell">${member.teamPower ? `${elementBadge(member.teamElement, 20)} <span style="vertical-align:middle;">${formatPower(member.teamPower)}</span>${member.hasHawkBoss ? ` ${bossBadge("hawk", 20)}` : ""}${member.hasSnakeBoss ? ` ${bossBadge("snake", 20)}` : ""}` : "—"}</td>
+      <td class="num-cell">${member.teamPower ? `
+        <div style="display:flex; align-items:center; gap:4px;">
+          <span style="display:inline-flex; align-items:center; gap:4px; width:92px; flex-shrink:0; white-space:nowrap;">${elementBadge(member.teamElement, 20)} <span>${formatPower(member.teamPower)}</span></span>
+          ${member.hasHawkBoss ? bossBadge("hawk", 20) : ""}
+          ${member.hasSnakeBoss ? bossBadge("snake", 20) : ""}
+        </div>
+      ` : "—"}</td>
       <td class="num-cell">${escapeHtml((member.joinedAt || "").slice(0, 10)) || "—"}</td>
       <td><div class="row-actions">
         <button class="icon-btn" onclick="openHistoryModal('${member.id}')" title="${t("powerHistory")}">📈</button>
