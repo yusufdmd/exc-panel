@@ -2070,8 +2070,13 @@ export function buildBossPicker(containerId, handlerFnName) {
     const title = t(kind === "hawk" ? "lblHawkBoss" : "lblSnakeBoss");
     const shortName = t(kind === "hawk" ? "bossShortHawk" : "bossShortSnake");
     const label = `${shortName} (${BOSS_ORIGINAL_NAME[kind]})`;
+    // Oyundaki rozetlerle AYNI: Sky-Held Hawk = saldırı (⚔️), Ophidillain =
+    // savunma (🛡️) - kullanıcının attığı ekran görüntüsündeki küçük
+    // ikonların aynısı, rozetin hemen altında (kullanıcı talebi).
+    const roleIcon = kind === "hawk" ? "⚔️" : "🛡️";
     return `<div class="boss-opt" data-boss="${kind}" onclick="${fn}('${containerId}','${kind}')" title="${title}">
       ${bossBadge(kind, 32)}
+      <span class="boss-role-icon">${roleIcon}</span>
       <div class="boss-opt-label">${escapeHtml(label)}</div>
     </div>`;
   }).join("");

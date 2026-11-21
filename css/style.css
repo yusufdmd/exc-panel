@@ -353,6 +353,8 @@ th.th-team span{ cursor:pointer; }
 .boss-opt.active .boss-badge img{ filter:none; opacity:1; }
 .boss-opt-label{ font-size:11px; line-height:1; color:var(--text-dim); transition: color .15s; }
 .boss-opt.active .boss-opt-label{ color:var(--gold-ink); font-weight:600; }
+.boss-role-icon{ font-size:13px; line-height:1; opacity:0.55; filter:grayscale(0.6); transition: opacity .15s, filter .15s; }
+.boss-opt.active .boss-role-icon{ opacity:1; filter:none; }
 
 /* "Katılım Panosu" (bkz. engagement.js -> openEngagementBoardModal): görünüm
    Discord'a giden görselle ortak şablondan (js/engagementBoardTemplate.js)
