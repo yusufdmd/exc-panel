@@ -262,7 +262,32 @@ function manualRefresh() {
   loadAll();
 }
 
-setInterval(() => loadAll(true), POLL_INTERVAL_MS);
+// Sekme arka plandayken (başka bir pencereye geçildi, tarayıcı simge durumuna
+// küçültüldü, telefon kilitlendi vb.) kimse bakmadığı için yoklamanın devam
+// etmesinin bir anlamı yok - sadece boşuna egress tüketir (bkz. kullanıcı
+// talebi, egress düzeltmesinin devamı). Sekme tekrar görünür olduğunda hem
+// yoklama kaldığı yerden devam eder HEM DE kaçırılmış olabilecek değişiklikleri
+// hemen yakalamak için anında bir yükleme tetiklenir.
+let pollTimer = null;
+function startPoll() {
+  if (pollTimer) return;
+  pollTimer = setInterval(() => loadAll(true), POLL_INTERVAL_MS);
+}
+function stopPoll() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopPoll();
+  } else {
+    startPoll();
+    loadAll(true);
+  }
+});
+if (!document.hidden) startPoll();
 
 let realtimeReloadTimer = null;
 let pendingChangedTables = new Set();
