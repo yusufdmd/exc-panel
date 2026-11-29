@@ -37,7 +37,11 @@ const COMMANDS = [
         choices: [
           { name: "SVS", value: "svs" },
           { name: "KOD - SVS (King of Desert)", value: "kod" },
-          { name: "KoD-GVG", value: "kodgvg" }
+          { name: "KoD-GVG", value: "kodgvg" },
+          // Stellar Pursuit iki oturumlu — oturum ekran görüntüsünde yazmadığı için seçimin
+          // kendisi oturumu taşır (bkz. discord-interactions.js -> parseEventChoice).
+          { name: "Stellar Pursuit – Session 1", value: "stellar1" },
+          { name: "Stellar Pursuit – Session 2", value: "stellar2" }
         ]
       },
       {

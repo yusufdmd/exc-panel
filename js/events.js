@@ -18,7 +18,7 @@ import { createWeek as dbCreateWeek, updateWeek as dbUpdateWeek, deleteWeek as d
 import { supabase } from "./supabase.js";
 import {
   state, t, showToast, escapeHtml, rankClass, statusOf, gvgColorClass, formatPower, formatRatio, renderAll,
-  cellInfoHtml, svsOtherCellInfo, ssCellInfo, gvgCellInfo, isExempt, isDigitsOnly,
+  cellInfoHtml, svsOtherCellInfo, ssCellInfo, gvgCellInfo, stellarCellInfo, isExempt, isDigitsOnly,
   ratioStatus, ratioSs, sumGvgPoints, RANK_ORDER, todayStr
 } from "./ui.js";
 import { filteredSortedMembers } from "./members.js";
@@ -32,6 +32,7 @@ export function mapWeek(row) {
 /** Supabase kayıt satırını, türüne göre uygulama şekline çevirir. */
 export function mapEntry(type, row) {
   if (type === "gvg" || type === "kodgvg") return { id: row.id, memberId: row.member_id, weekId: row.week_id, points: row.points };
+  if (type === "stellar") return { id: row.id, memberId: row.member_id, weekId: row.week_id, points1: row.points_1, points2: row.points_2 };
   if (type === "ss") return { id: row.id, memberId: row.member_id, weekId: row.week_id, group: row.group_name, attended: row.attended, excused: row.excused, appliedSlot1: !!row.applied_slot_1, appliedSlot2: !!row.applied_slot_2, appliedSlot3: !!row.applied_slot_3 };
   if (type === "kod") return { id: row.id, memberId: row.member_id, weekId: row.week_id, status: row.status, points: row.points, excused: row.excused };
   return { id: row.id, memberId: row.member_id, weekId: row.week_id, status: row.status, points: row.points, excused: row.excused };
@@ -44,6 +45,7 @@ export function storeFor(type) {
   if (type === "ss") return state.ss;
   if (type === "kod") return state.kod;
   if (type === "kodgvg") return state.kodgvg;
+  if (type === "stellar") return state.stellar;
   return state.other;
 }
 
@@ -54,12 +56,14 @@ export function eventTypeLabel(type) {
   if (type === "ss") return "SS";
   if (type === "kod") return "King of Desert";
   if (type === "kodgvg") return "KOD - GVG";
+  if (type === "stellar") return "Stellar Pursuit";
   return t("subOther");
 }
 
 /** Uygulama şeklindeki bir kaydı (mapEntry'nin tersi), belirli bir üye id'sine bağlı olarak veritabanı şekline çevirir — aktivite logundan geri yükleme (restore) için. */
 export function entryToDbPayload(type, entry, memberId) {
   if (type === "gvg" || type === "kodgvg") return { week_id: entry.weekId, member_id: memberId, points: entry.points };
+  if (type === "stellar") return { week_id: entry.weekId, member_id: memberId, points_1: Number(entry.points1) || 0, points_2: Number(entry.points2) || 0 };
   if (type === "ss") return { week_id: entry.weekId, member_id: memberId, group_name: entry.group || null, attended: !!entry.attended, excused: !!entry.excused, applied_slot_1: !!entry.appliedSlot1, applied_slot_2: !!entry.appliedSlot2, applied_slot_3: !!entry.appliedSlot3 };
   if (type === "kod") return { week_id: entry.weekId, member_id: memberId, status: entry.status, points: entry.points, excused: !!entry.excused };
   return { week_id: entry.weekId, member_id: memberId, status: entry.status, points: entry.points, excused: !!entry.excused };
@@ -70,6 +74,7 @@ function cellInfoFor(type) {
   if (type === "svs" || type === "other") return svsOtherCellInfo;
   if (type === "gvg" || type === "kodgvg") return (store, member, week) => gvgCellInfo(store, member, week, type);
   if (type === "ss") return ssCellInfo;
+  if (type === "stellar") return stellarCellInfo;
   return svsOtherCellInfo; // kod
 }
 
@@ -181,17 +186,23 @@ export function openEntryModal(type, weekId) {
   renderUnmatchedBox(null);
   const store = storeFor(type);
   const week = store.weeks.find((w) => w.id === weekId);
-  const titleKey = type === "svs" ? "entryTitleSVS" : type === "gvg" ? "entryTitleGVG" : type === "ss" ? "entryTitleSS" : type === "kod" ? "entryTitleKoD" : type === "kodgvg" ? "entryTitleKodGvg" : "entryTitleOther";
+  const titleKey = type === "svs" ? "entryTitleSVS" : type === "gvg" ? "entryTitleGVG" : type === "ss" ? "entryTitleSS" : type === "kod" ? "entryTitleKoD" : type === "kodgvg" ? "entryTitleKodGvg" : type === "stellar" ? "entryTitleStellar" : "entryTitleOther";
   document.getElementById("entryTitle").textContent = (week ? week.label + " — " : "") + t(titleKey);
   document.getElementById("entrySearch").value = "";
   // "Başvuru Ekran Görüntüsü Yükle" — sadece SS türünde, "başvuru" ile
   // "katılım" verisinin AYRI ekran görüntülerinden gelmesi gerektiği için.
   document.getElementById("ssAppliedUploadRow").style.display = type === "ss" ? "flex" : "none";
+  // Stellar Pursuit: ekran görüntüsünde oturum yazmadığı için AI'nin okuduğu puanların
+  // hangi oturuma yazılacağını admin seçer (her açılışta 1. oturumdan başlar).
+  document.getElementById("stellarAiSessionRow").style.display = type === "stellar" ? "flex" : "none";
+  document.getElementById("stellarAiSession").value = "1";
   const thead = document.getElementById("entryThead");
   if (type === "svs" || type === "other") {
     thead.innerHTML = `<tr><th>${t("thStatus")}</th><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thPointsCol")}</th><th>${t("thExcused")}</th></tr>`;
   } else if (type === "gvg" || type === "kodgvg") {
     thead.innerHTML = `<tr><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thPointsCol")}</th></tr>`;
+  } else if (type === "stellar") {
+    thead.innerHTML = `<tr><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("stellarSession1")}</th><th>${t("stellarSession2")}</th></tr>`;
   } else if (type === "kod") {
     thead.innerHTML = `<tr><th>${t("thStatus")}</th><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thPointsCol")}</th><th>${t("thExcused")}</th></tr>`;
   } else {
@@ -254,6 +265,15 @@ function captureEntryRowsLocalEdits() {
       const ptsInput = tr.querySelector(".pts-input");
       if (!ptsInput) return;
       localEdits[ptsInput.dataset.mid] = { points: ptsInput.value, touched: ptsInput.dataset.touched === "1" };
+    } else if (type === "stellar") {
+      const pts1Input = tr.querySelector(".pts1-input");
+      const pts2Input = tr.querySelector(".pts2-input");
+      if (!pts1Input || !pts2Input) return;
+      localEdits[pts1Input.dataset.mid] = {
+        points1: pts1Input.value,
+        points2: pts2Input.value,
+        touched: pts1Input.dataset.touched === "1" || pts2Input.dataset.touched === "1"
+      };
     } else {
       // ss
       const grpSelect = tr.querySelector(".grp-select");
@@ -317,6 +337,24 @@ export function renderEntryRows() {
         <td>${escapeHtml(member.name)}</td>
         <td><span class="rank-badge ${rankClass(member.rank)}" style="font-size:11px;padding:2px 8px;">${member.rank}</span></td>
         <td><input type="number" class="pts-input" data-mid="${member.id}" value="${points}"${touched} oninput="this.dataset.touched='1'"></td>
+      </tr>`;
+    }).join("");
+  } else if (type === "stellar") {
+    // GVG ile aynı "touched" kuralı (bkz. saveEntry): AI'nin doldurduğu ya da admin'in
+    // değiştirdiği bir oturum puanı varsa satır işaretlenir, dokunulmamış satırlar yazılmaz.
+    rowsEl.innerHTML = list.map((member) => {
+      const entry = store.entries.find((e) => e.memberId === member.id && e.weekId === weekId);
+      const draft = aiDraft && aiDraft[member.id];
+      const local = localEdits && localEdits[member.id];
+      const points1 = local ? local.points1 : (draft && draft.points1 != null ? draft.points1 : (entry ? (Number(entry.points1) || 0) : 0));
+      const points2 = local ? local.points2 : (draft && draft.points2 != null ? draft.points2 : (entry ? (Number(entry.points2) || 0) : 0));
+      const isTouched = (local && local.touched) || (draft && (draft.points1 != null || draft.points2 != null));
+      const touched = isTouched ? ' data-touched="1"' : "";
+      return `<tr>
+        <td>${escapeHtml(member.name)}</td>
+        <td><span class="rank-badge ${rankClass(member.rank)}" style="font-size:11px;padding:2px 8px;">${member.rank}</span></td>
+        <td><input type="number" class="pts1-input" data-mid="${member.id}" value="${points1}"${touched} oninput="this.dataset.touched='1'"></td>
+        <td><input type="number" class="pts2-input" data-mid="${member.id}" value="${points2}"${touched} oninput="this.dataset.touched='1'"></td>
       </tr>`;
     }).join("");
   } else if (type === "kod") {
@@ -429,9 +467,13 @@ function applyAiDraft(results) {
   if (!state.entryContext.aiDraft) state.entryContext.aiDraft = {};
   const draft = state.entryContext.aiDraft;
   const localEdits = state.entryContext.localEdits;
+  const stellarSession = state.entryContext.type === "stellar" ? state.entryContext.stellarSession : null;
   (results || []).forEach((r) => {
     if (!r || !r.memberId) return;
-    draft[r.memberId] = r;
+    // Stellar Pursuit: okunan puan seçili oturumun alanına yazılır, diğer oturumun
+    // (önceki bir yüklemeden gelen) taslağı korunur — iki oturum ayrı ayrı yüklenebilsin.
+    if (stellarSession) draft[r.memberId] = { ...(draft[r.memberId] || {}), ["points" + stellarSession]: Number(r.points) || 0 };
+    else draft[r.memberId] = r;
     // Bu üye için daha önce kaydedilmiş bir "yerel düzenleme" anlık görüntüsü
     // varsa (bkz. captureEntryRowsLocalEdits), yeni AI sonucunu maskelemesin diye silinir.
     if (localEdits) delete localEdits[r.memberId];
@@ -532,7 +574,13 @@ export async function handleEntryScreenshot(event) {
   if (btn) btn.disabled = true;
 
   // Yeni bir okuma turu — önceki taslak/eşleşmeyenler listesinin üstüne değil, sıfırdan birikir.
-  state.entryContext.aiDraft = null;
+  // Stellar Pursuit'te taslak SIFIRLANMAZ: admin önce 1. oturumun, sonra 2. oturumun
+  // ekran görüntülerini ayrı ayrı yükler; ikinci yükleme birincinin taslağını silmemeli.
+  if (type === "stellar") {
+    state.entryContext.stellarSession = document.getElementById("stellarAiSession").value === "2" ? "2" : "1";
+  } else {
+    state.entryContext.aiDraft = null;
+  }
   renderUnmatchedBox(null);
 
   const { data: sessionData } = await supabase.auth.getSession();
@@ -697,6 +745,28 @@ export async function saveEntry() {
       const points = Number(input.value) || 0;
       payloads.push({ week_id: weekId, member_id: memberId, points });
     });
+  } else if (type === "stellar") {
+    // GVG ile aynı kurallar: tüm satırlar geçerli değilse hiçbiri kaydedilmez, ve admin'in
+    // HİÇ dokunmadığı (kaydı da olmayan) satırlar yazılmaz — "veri girilmedi" ile "0 puan"
+    // ayırt edilebilsin diye (bkz. yukarıdaki GVG notu).
+    const invalidRow = [...document.querySelectorAll("#entryRows tr")].some((tr) =>
+      [".pts1-input", ".pts2-input"].some((cls) => {
+        const raw = tr.querySelector(cls).value.trim();
+        return raw && !isDigitsOnly(raw);
+      })
+    );
+    if (invalidRow) {
+      showToast(t("invalidNumberField"));
+      return;
+    }
+    document.querySelectorAll("#entryRows tr").forEach((tr) => {
+      const input1 = tr.querySelector(".pts1-input");
+      const input2 = tr.querySelector(".pts2-input");
+      const memberId = input1.dataset.mid;
+      const hasExistingEntry = store.entries.some((e) => e.memberId === memberId && e.weekId === weekId);
+      if (!hasExistingEntry && input1.dataset.touched !== "1" && input2.dataset.touched !== "1") return;
+      payloads.push({ week_id: weekId, member_id: memberId, points_1: Number(input1.value) || 0, points_2: Number(input2.value) || 0 });
+    });
   } else if (type === "kod") {
     document.querySelectorAll("#entryRows tr").forEach((tr) => {
       const memberId = tr.querySelector(".status-select").dataset.mid;
@@ -833,6 +903,25 @@ function buildGvgReportHtml(store, week, members, type) {
     + reportSection(t("zoneRed"), "var(--danger-ink)", toLabels(zones["pill-red"]));
 }
 
+/** Stellar Pursuit haftalık raporu: katılanlar (iki oturumun toplamına göre, en yüksek önce, oturum puanlarıyla) ve hiçbir oturumda puanı olmayanlar. */
+function buildStellarReportHtml(store, week, members) {
+  const joined = [];
+  const absent = [];
+  members.forEach((member) => {
+    const entry = memberEntryFor(store, member.id, week.id);
+    if (!entry && isExempt(member, week)) return;
+    const points1 = entry ? (Number(entry.points1) || 0) : 0;
+    const points2 = entry ? (Number(entry.points2) || 0) : 0;
+    if (points1 > 0 || points2 > 0) joined.push({ name: member.name, points1, points2 });
+    else absent.push(member.name);
+  });
+  const joinedLabels = joined
+    .sort((a, b) => (b.points1 + b.points2) - (a.points1 + a.points2))
+    .map((m) => `${m.name} (1: ${formatPower(m.points1)} · 2: ${formatPower(m.points2)})`);
+  return reportSection(t("legendJoined"), "var(--success-ink)", joinedLabels)
+    + reportSection(t("legendNotJoined"), "var(--danger-ink)", absent);
+}
+
 /** Herkesin görebildiği, salt okunur haftalık katılım/puan raporunu açar. */
 export function openWeekReportModal(type, weekId) {
   const store = storeFor(type);
@@ -841,6 +930,7 @@ export function openWeekReportModal(type, weekId) {
   document.getElementById("weekReportTitle").textContent = week.label;
   const members = filteredSortedMembers();
   const bodyHtml = type === "ss" ? buildSsReportHtml(store, week, members)
+    : type === "stellar" ? buildStellarReportHtml(store, week, members)
     : (type === "gvg" || type === "kodgvg") ? buildGvgReportHtml(store, week, members, type)
     : buildStatusReportHtml(type, store, week, members);
   document.getElementById("weekReportBody").innerHTML = bodyHtml;
@@ -875,6 +965,20 @@ function buildOverallReportRow(type, store, member) {
   }).join("");
   const sortValue = ratio.den ? ratio.num / ratio.den : -1;
   return { member, sortValue, summaryHtml: formatRatio(ratio.num, ratio.den), chips };
+}
+
+/** Stellar Pursuit için üye başına özet satırı: katıldığı (bir oturumda puanı olan) hafta / muaf olmadığı hafta oranı. */
+function buildOverallReportRowStellar(store, member) {
+  let num = 0;
+  let den = 0;
+  store.weeks.forEach((week) => {
+    const entry = memberEntryFor(store, member.id, week.id);
+    if (!entry && isExempt(member, week)) return;
+    den++;
+    if (entry && ((Number(entry.points1) || 0) > 0 || (Number(entry.points2) || 0) > 0)) num++;
+  });
+  const chips = store.weeks.map((week) => overallReportChip(week, stellarCellInfo(store, member, week))).join("");
+  return { member, sortValue: den ? num / den : -1, summaryHtml: formatRatio(num, den), chips };
 }
 
 /** GVG için üye başına özet satırı üretir: katılım oranı yerine toplam puan anlamlıdır. */
@@ -921,9 +1025,11 @@ function renderOverallReport() {
 
   const members = filteredSortedMembers();
   const rows = sortOverallReportRows(
-    members.map((member) => (type === "gvg" || type === "kodgvg") ? buildOverallReportRowGvg(store, member, type) : buildOverallReportRow(type, store, member))
+    members.map((member) => (type === "gvg" || type === "kodgvg") ? buildOverallReportRowGvg(store, member, type)
+      : type === "stellar" ? buildOverallReportRowStellar(store, member)
+      : buildOverallReportRow(type, store, member))
   );
-  const valueHeaderKey = type === "gvg" ? "lbGvgTotal" : type === "kodgvg" ? "lbKodGvgTotal" : type === "ss" ? "lbSsRatio" : type === "kod" ? "lbKodRatio" : type === "svs" ? "lbSvsRatio" : "lbOtherRatio";
+  const valueHeaderKey = type === "gvg" ? "lbGvgTotal" : type === "kodgvg" ? "lbKodGvgTotal" : type === "stellar" ? "lbStellarRatio" : type === "ss" ? "lbSsRatio" : type === "kod" ? "lbKodRatio" : type === "svs" ? "lbSvsRatio" : "lbOtherRatio";
 
   body.innerHTML = `
     <table>

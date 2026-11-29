@@ -31,7 +31,7 @@ async function verifyAdmin(token) {
   return role === "admin";
 }
 
-const VALID_TYPES = new Set(["svs", "kod", "kodgvg"]);
+const VALID_TYPES = new Set(["svs", "kod", "kodgvg", "stellar"]);
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {

@@ -63,7 +63,7 @@ export function campLevelSortValue(value) {
 // ---------------------------------------------------------------------
 // Etkinlik türleri — her biri {type}_weeks / {type}_records tablosuna karşılık gelir.
 // ---------------------------------------------------------------------
-export const EVENT_TYPES = ["gvg", "svs", "ss", "kod", "kodgvg", "other"];
+export const EVENT_TYPES = ["gvg", "svs", "ss", "kod", "kodgvg", "stellar", "other"];
 
 // ---------------------------------------------------------------------
 // Göç sekmesi — bize katılmak isteyen adayların değer skalası (en

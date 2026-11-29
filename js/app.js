@@ -44,7 +44,7 @@ import {
   setReviewingEventType, setReviewingField, approveReviewingSelfReportSubmission
 } from "./selfReports.js";
 import {
-  openSelfReportUploadModal, closeSelfReportUploadModal, setSelfReportUploadType, setSelfReportUploadMemberQuery,
+  openSelfReportUploadModal, closeSelfReportUploadModal, setSelfReportUploadType, setSelfReportUploadSession, setSelfReportUploadMemberQuery,
   selectSelfReportUploadMember, setSelfReportUploadFile, submitSelfReportUpload
 } from "./selfReportUpload.js";
 import {
@@ -66,6 +66,7 @@ import "./svs.js";
 import "./ss.js";
 import "./kod.js";
 import "./kodgvg.js";
+import "./stellar.js";
 
 // 400ms'den 2000ms'ye çıkarıldı (2026-11-20, egress düzeltmesiyle birlikte) -
 // toplu kayıt girişleri (ör. 50 üyeye SVS puanı girmek) art arda onlarca
@@ -154,6 +155,10 @@ const SECTION_LOADERS = {
     const [weeksRes, recordsRes] = await Promise.allSettled([getWeeks("kodgvg"), getAllRecords("kodgvg")]);
     return { kodgvg: { weeks: settledList(weeksRes).map(mapWeek), entries: settledList(recordsRes).map((r) => mapEntry("kodgvg", r)) } };
   },
+  stellar: async () => {
+    const [weeksRes, recordsRes] = await Promise.allSettled([getWeeks("stellar"), getAllRecords("stellar")]);
+    return { stellar: { weeks: settledList(weeksRes).map(mapWeek), entries: settledList(recordsRes).map((r) => mapEntry("stellar", r)) } };
+  },
   other: async () => {
     const [weeksRes, recordsRes] = await Promise.allSettled([getWeeks("other"), getAllRecords("other")]);
     return { other: { weeks: settledList(weeksRes).map(mapWeek), entries: settledList(recordsRes).map((r) => mapEntry("other", r)) } };
@@ -188,6 +193,7 @@ const TABLE_TO_SECTION = {
   ss_weeks: "ss", ss_records: "ss",
   kod_weeks: "kod", kod_records: "kod",
   kodgvg_weeks: "kodgvg", kodgvg_records: "kodgvg",
+  stellar_weeks: "stellar", stellar_records: "stellar",
   other_weeks: "other", other_records: "other",
   migration_periods: "migrationPeriods",
   migration_prospects: "migration",
@@ -414,7 +420,7 @@ Object.assign(window, {
   openNameSuggestModal, closeNameSuggestModal, submitNameSuggestion, approveNameSuggestion, dismissNameSuggestion,
   approveSelfReportSubmission, rejectSelfReportSubmission, sendSelfReportReminder, setSelfReportEditType, setSelfReportEditField,
   openSelfReportReviewModal, closeSelfReportReviewModal, setReviewingEventType, setReviewingField, approveReviewingSelfReportSubmission,
-  openSelfReportUploadModal, closeSelfReportUploadModal, setSelfReportUploadType, setSelfReportUploadMemberQuery,
+  openSelfReportUploadModal, closeSelfReportUploadModal, setSelfReportUploadType, setSelfReportUploadSession, setSelfReportUploadMemberQuery,
   selectSelfReportUploadMember, setSelfReportUploadFile, submitSelfReportUpload,
   openTeamPowerUploadModal, closeTeamPowerUploadModal, setTeamPowerUploadMemberQuery,
   selectTeamPowerUploadMember, setTeamPowerUploadFile, submitTeamPowerUpload, setTeamPowerUploadClaimedElement,

@@ -270,6 +270,7 @@
       <div class="subtab active" data-sub="svs" onclick="switchSub('svs')">SVS</div>
       <div class="subtab" data-sub="gvg" onclick="switchSub('gvg')">GVG</div>
       <div class="subtab" data-sub="kodgvg" onclick="switchSub('kodgvg')">KOD - GVG</div>
+      <div class="subtab" data-sub="stellar" onclick="switchSub('stellar')">Stellar Pursuit</div>
       <div class="subtab" data-sub="ss" onclick="switchSub('ss')">SS</div>
       <div class="subtab" data-sub="kod" onclick="switchSub('kod')">King of Desert</div>
       <div class="subtab" data-sub="other" onclick="switchSub('other')" id="t_subOther">Diğer</div>
@@ -323,6 +324,22 @@
       </div>
       <div class="table-wrap"><table id="tbl-kodgvg"><thead></thead><tbody></tbody></table></div>
       <div class="empty-state" id="empty-kodgvg" style="display:none;"><h3 id="t_emptyWeeksTitle6">Henüz hafta yok</h3><p id="t_emptyWeeksDesc6">"+ Hafta Ekle" ile ilk haftayı oluştur.</p></div>
+    </div>
+
+    <!-- STELLAR PURSUIT -->
+    <div class="subpanel" id="sub-stellar">
+      <div class="event-toolbar">
+        <div class="legend">
+          <span><i class="sw" style="background:var(--success-ink)"></i><span id="t_stellarLegendJoined">En az bir oturumda puanı var (katıldı)</span></span>
+          <span><i class="sw" style="background:var(--danger-ink)"></i><span id="t_stellarLegendNotJoined">İki oturumda da puan yok</span></span>
+        </div>
+        <button class="btn-ghost" onclick="openOverallReportModal('stellar')" id="t_overallReport_stellar">📊 Genel Rapor</button>
+        <button class="btn-ghost admin-only" onclick="exportEventTable('stellar')" id="t_export_stellar">⬇️ Dışa Aktar</button>
+        <button class="btn-primary admin-only" onclick="openWeekModal('stellar')" id="t_addWeek_stellar">+ Hafta Ekle</button>
+      </div>
+      <p class="footnote-note" id="t_stellarNote">İki oturumdan birine katılmak yeterli; ikisine de katılan da Katılım Yarışması'nda haftada 1 puan alır.</p>
+      <div class="table-wrap"><table id="tbl-stellar"><thead></thead><tbody></tbody></table></div>
+      <div class="empty-state" id="empty-stellar" style="display:none;"><h3 id="t_emptyWeeksTitle7">Henüz hafta yok</h3><p id="t_emptyWeeksDesc7">"+ Hafta Ekle" ile ilk haftayı oluştur.</p></div>
     </div>
 
     <!-- SS -->
@@ -932,6 +949,11 @@
         <input type="file" id="entryScreenshotInput" accept="image/*" multiple style="display:none" onchange="handleEntryScreenshot(event)">
         <button class="btn-ghost" id="t_aiFillBtn" title="Birden fazla ekran görüntüsü birden seçebilirsin" onclick="document.getElementById('entryScreenshotInput').click()">🤖 AI ile Doldur</button>
       </div>
+      <!-- Stellar Pursuit: AI ile okunan puanların hangi oturuma yazılacağı (ekran görüntüsünde oturum bilgisi yazmıyor). -->
+      <div id="stellarAiSessionRow" style="display:none; gap:10px; margin-bottom:12px; align-items:center; font-size:13px;">
+        <span id="t_stellarAiSessionLabel">Yüklenecek ekran görüntüleri hangi oturuma ait?</span>
+        <select id="stellarAiSession"><option value="1">1</option><option value="2">2</option></select>
+      </div>
       <div id="ssAppliedUploadRow" style="display:none; gap:8px; margin-bottom:12px; align-items:center;">
         <input type="file" id="ssAppliedScreenshotInput" accept="image/*" multiple style="display:none" onchange="handleSsAppliedScreenshot(event)">
         <button class="btn-ghost" id="t_ssAppliedFillBtn" title="Birden fazla, karışık saatli ekran görüntüsü birden yükleyebilirsin — saati AI kendisi ekran görüntüsünden okur" onclick="document.getElementById('ssAppliedScreenshotInput').click()">📋 Başvuru Ekran Görüntüsü Yükle</button>
@@ -965,7 +987,12 @@
         <div class="subtab active" data-type="svs" onclick="setSelfReportUploadType('svs')">SVS</div>
         <div class="subtab" data-type="kod" onclick="setSelfReportUploadType('kod')">KOD - SVS</div>
         <div class="subtab" data-type="kodgvg" onclick="setSelfReportUploadType('kodgvg')">KOD - GVG</div>
+        <div class="subtab" data-type="stellar" onclick="setSelfReportUploadType('stellar')">Stellar Pursuit</div>
       </div>
+    </div>
+    <div class="field" id="selfReportUploadSessionRow" style="display:none;">
+      <label id="t_lblSelfReportUploadSession">Oturum</label>
+      <select id="selfReportUploadSession" onchange="setSelfReportUploadSession(this.value)"><option value="1">1</option><option value="2">2</option></select>
     </div>
     <div class="field">
       <label id="t_lblSelfReportMember">Senin adın</label>
@@ -1055,6 +1082,10 @@
       <label id="t_lblSelfReportWeek">Hafta</label>
       <select id="selfReportReviewWeek"></select>
       <span id="selfReportReviewNoWeek" style="display:none; color:var(--danger-ink,#E5484D); font-size:13px;"></span>
+    </div>
+    <div class="field" id="selfReportReviewSessionRow" style="display:none;">
+      <label id="t_lblSelfReportReviewSession">Oturum</label>
+      <select id="selfReportReviewSession" onchange="setReviewingField('session', this.value)"><option value="1">1</option><option value="2">2</option></select>
     </div>
     <div id="selfReportReviewStatusRow" class="field" style="display:flex; gap:16px; align-items:flex-end;">
       <div>

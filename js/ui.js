@@ -49,6 +49,7 @@ export const state = {
   ss: { weeks: [], entries: [] },
   kod: { weeks: [], entries: [] },
   kodgvg: { weeks: [], entries: [] },
+  stellar: { weeks: [], entries: [] },
   other: { weeks: [], entries: [] },
   migration: [],
   migrationPeriods: [],
@@ -233,7 +234,7 @@ const DICT = {
     dataVisibilityNote:'Not: İlk 200\'ün dışındaki oyuncular oyun içinde görünmez, bu yüzden buradaki "Katılmadı"/"Bilgi Yok" işareti yanlış olabilir — yanlış görünüyorsa bir yöneticiye bildirin.',
     thJoined:'Katıldı', thPointsCol:'Puan', thGroup:'Grup', thAttended:'Katıldı mı', groupNone:'—', groupA:'A Grubu', groupB:'B Grubu',
     thAppliedSlots:'Başvurduğu Saatler', thAttendStatus:'Katılım Durumu', ssSlot1:'1 (09:00)', ssSlot2:'2 (18:00)', ssSlot3:'3 (23:00)', ssExcusedStatus:'Mazeretli', ssAppliedNotSelected:'Başvurdu', ssAppliedSectionTitle:'Başvurular (Saat Dilimine Göre)', ssAppliedFillBtn:'📋 Başvuru Ekran Görüntüsü Yükle',
-    entryTitleSVS:'SVS Girişi', entryTitleGVG:'GVG Girişi', entryTitleSS:'SS Girişi', entryTitleKoD:'King of Desert Girişi', entryTitleKodGvg:'KOD - GVG Girişi',
+    entryTitleSVS:'SVS Girişi', entryTitleGVG:'GVG Girişi', entryTitleSS:'SS Girişi', entryTitleKoD:'King of Desert Girişi', entryTitleKodGvg:'KOD - GVG Girişi', entryTitleStellar:"Stellar Pursuit Girişi", lbStellarRatio:"Stellar Pursuit Katılım", stellarSession1:"1. Oturum", stellarSession2:"2. Oturum", stellarAiSessionLabel:"Yüklenecek ekran görüntüleri hangi oturuma ait?", stellarLegendJoined:"En az bir oturumda puanı var (katıldı)", stellarLegendNotJoined:"İki oturumda da puan yok", selfReportSessionLabel:"Oturum", stellarNoteText:"İki oturumdan birine katılmak yeterli; ikisine de katılan da Katılım Yarışması'nda haftada 1 puan alır.",
     toastEntrySaved:'Kayıt tamamlandı.', notRegistered:'—',
     aiFillBtn:'🤖 AI ile Doldur', aiFillWorking:'AI okuyor…', aiFillWorkingBatch:'AI okuyor ({i}/{n})…', aiFillRateLimited:'Kota doldu, {s}sn sonra tekrar denenecek…', aiFillBatchFailed:'({n} grup okunamadı)', aiFillDone:'{n} üye için dolduruldu, kontrol edip kaydedin.', aiFillError:'AI okuma başarısız oldu.', aiFillNoMembers:'Listede üye yok.', aiFillTooMany:'En fazla {n} fotoğraf birden seçebilirsin.', aiUnmatchedTitle:'⚠️ {n} eşleşmeyen kayıt — elle kontrol et:', aiFillUnmatchedToast:'({n} eşleşmeyen kayıt var, aşağıda listelendi)', aiUnmatchedRemove:'Listeden kaldır', powerAiFillBtn:'🤖 AI ile Güç Güncelle', powerDraftLabel:'{n} üye için yeni güç değeri önerildi — kontrol edip uygula.', applyPowerDraftBtn:'✅ Değişiklikleri Uygula', confirmApplyPowerDraft:'{n} üyenin güç değeri güncellensin mi?', toastPowerDraftApplied:'{n} üyenin gücü güncellendi.', powerSuspiciousLabel:'{n} tanesi düşüş/aşırı sıçrama içerdiği için tablodaki ⚠️ işaretinden tek tek onaylanmayı bekliyor.', powerSuspiciousToast:'({n} tanesi düşüş/sıçrama nedeniyle onay bekliyor)', powerSuspiciousTitle:'Bu değer düşüş veya aşırı sıçrama içeriyor, elle onaylaman gerekiyor.', powerSuspiciousAccept:'Bu değeri onayla', powerSuspiciousReject:'Bu değeri reddet', powerOnlySuspiciousLeft:'Sadece onay bekleyen şüpheli değerler kaldı — önce tablodaki ⚠️ satırlarını tek tek onayla/reddet.',
     boardEmptyTitle:'Henüz veri yok', boardEmptyDesc:'Üye ve etkinlik ekledikçe sıralama burada oluşur.',
@@ -392,7 +393,7 @@ ebParticipationWord:'Katılım', ebFootnote:'%50\'nin altındaysan daha çok etk
     dataVisibilityNote:'Note: Players outside the top 200 aren\'t visible in-game, so a "Not Joined"/"No Data" mark here may be inaccurate — flag it to an admin if it looks wrong.',
     thJoined:'Joined', thPointsCol:'Points', thGroup:'Group', thAttended:'Attended', groupNone:'—', groupA:'Group A', groupB:'Group B',
     thAppliedSlots:'Applied Slots', thAttendStatus:'Attendance', ssSlot1:'1 (09:00)', ssSlot2:'2 (18:00)', ssSlot3:'3 (23:00)', ssExcusedStatus:'Excused', ssAppliedNotSelected:'Applied', ssAppliedSectionTitle:'Applications (by Time Slot)', ssAppliedFillBtn:'📋 Upload Applications Screenshot',
-    entryTitleSVS:'SVS Entry', entryTitleGVG:'GVG Entry', entryTitleSS:'SS Entry', entryTitleKoD:'King of Desert Entry', entryTitleKodGvg:'KOD - GVG Entry',
+    entryTitleSVS:'SVS Entry', entryTitleGVG:'GVG Entry', entryTitleSS:'SS Entry', entryTitleKoD:'King of Desert Entry', entryTitleKodGvg:'KOD - GVG Entry', entryTitleStellar:"Stellar Pursuit Entry", lbStellarRatio:"Stellar Pursuit Attendance", stellarSession1:"Session 1", stellarSession2:"Session 2", stellarAiSessionLabel:"Which session are these screenshots from?", stellarLegendJoined:"Scored in at least one session (joined)", stellarLegendNotJoined:"No score in either session", selfReportSessionLabel:"Session", stellarNoteText:"Joining either session is enough; joining both still counts as 1 point per week in the Engagement Challenge.",
     toastEntrySaved:'Saved.', notRegistered:'—',
     aiFillBtn:'🤖 Fill with AI', aiFillWorking:'Reading…', aiFillWorkingBatch:'Reading ({i}/{n})…', aiFillRateLimited:'Quota hit, retrying in {s}s…', aiFillBatchFailed:'({n} batches failed)', aiFillDone:'Filled {n} members — review and save.', aiFillError:'AI reading failed.', aiFillNoMembers:'No members in the list.', aiFillTooMany:'You can select at most {n} photos at once.', aiUnmatchedTitle:'⚠️ {n} unmatched entries — check manually:', aiFillUnmatchedToast:'({n} unmatched entries, listed below)', aiUnmatchedRemove:'Remove from list', powerAiFillBtn:'🤖 Update Power with AI', powerDraftLabel:'Proposed new power for {n} members — review and apply.', applyPowerDraftBtn:'✅ Apply Changes', confirmApplyPowerDraft:'Update power for {n} members?', toastPowerDraftApplied:'Updated power for {n} members.', powerSuspiciousLabel:'{n} need individual approval (drop/oversized jump) — see the ⚠️ marks in the table.', powerSuspiciousToast:'({n} awaiting approval due to a drop/jump)', powerSuspiciousTitle:'This value is a drop or an unusually large jump — needs manual approval.', powerSuspiciousAccept:'Approve this value', powerSuspiciousReject:'Reject this value', powerOnlySuspiciousLeft:'Only entries awaiting approval remain — approve/reject the ⚠️ rows in the table first.',
     boardEmptyTitle:'No data yet', boardEmptyDesc:'The leaderboard fills in as you add members and events.',
@@ -1210,7 +1211,19 @@ export function applyStaticText() {
   document.getElementById("t_addWeek_gvg").textContent = t("addWeek");
   document.getElementById("t_addWeek_ss").textContent = t("addWeek");
   document.getElementById("t_addWeek_kodgvg").textContent = t("addWeek");
-  ["svs", "gvg", "ss", "kod", "kodgvg", "other", "engagement"].forEach((type) => {
+  document.getElementById("t_addWeek_stellar").textContent = t("addWeek");
+  document.getElementById("t_stellarLegendJoined").textContent = t("stellarLegendJoined");
+  document.getElementById("t_stellarLegendNotJoined").textContent = t("stellarLegendNotJoined");
+  document.getElementById("t_stellarNote").textContent = t("stellarNoteText");
+  document.getElementById("t_stellarAiSessionLabel").textContent = t("stellarAiSessionLabel");
+  document.getElementById("t_lblSelfReportUploadSession").textContent = t("selfReportSessionLabel");
+  document.getElementById("t_lblSelfReportReviewSession").textContent = t("selfReportSessionLabel");
+  ["stellarAiSession", "selfReportUploadSession", "selfReportReviewSession"].forEach((id) => {
+    const select = document.getElementById(id);
+    select.options[0].textContent = t("stellarSession1");
+    select.options[1].textContent = t("stellarSession2");
+  });
+  ["svs", "gvg", "ss", "kod", "kodgvg", "stellar", "other", "engagement"].forEach((type) => {
     document.getElementById("t_overallReport_" + type).textContent = t("overallReportBtn");
   });
   document.getElementById("t_overallReportTitle").textContent = t("overallReport");
@@ -1255,7 +1268,7 @@ export function applyStaticText() {
   document.getElementById("t_legendNotJoinedOther").textContent = t("legendNotJoined");
   document.getElementById("t_legendUnknownOther").textContent = t("legendUnknown");
   document.getElementById("t_addEvent_other").textContent = t("addEvent");
-  ["1", "2", "3", "5", "6"].forEach((suffix) => {
+  ["1", "2", "3", "5", "6", "7"].forEach((suffix) => {
     document.getElementById("t_emptyWeeksTitle" + suffix).textContent = t("emptyWeeksTitle");
     document.getElementById("t_emptyWeeksDesc" + suffix).textContent = t("emptyWeeksDesc");
   });
@@ -1496,6 +1509,7 @@ export function applyStaticText() {
   document.getElementById("t_export_ss").textContent = t("exportBtn");
   document.getElementById("t_export_kod").textContent = t("exportBtn");
   document.getElementById("t_export_kodgvg").textContent = t("exportBtn");
+  document.getElementById("t_export_stellar").textContent = t("exportBtn");
   document.getElementById("t_export_other").textContent = t("exportBtn");
   updateAdminUI();
   buildCampOptions();
@@ -1852,6 +1866,20 @@ export function gvgCellInfo(store, member, week, type = "gvg") {
   return { cls: gvgColorClass(points, type), text: String(points) };
 }
 
+/**
+ * Stellar Pursuit hücresi (üye × hafta): iki oturumun puanı ayrı ayrı gösterilir.
+ * Oturumlardan herhangi birinde puan > 0 ise yeşil (katıldı), ikisinde de yoksa
+ * kırmızı — Katılım Yarışması'ndaki kuralla AYNI (bkz. engagement.js -> isStellarPoint).
+ * Henüz kaydı olmayan muaf üyeler gri.
+ */
+export function stellarCellInfo(store, member, week) {
+  const entry = store.entries.find((e) => e.memberId === member.id && e.weekId === week.id);
+  if (!entry && isExempt(member, week)) return { cls: "pill-gray", text: t("exemptLabel") };
+  const points1 = entry ? (Number(entry.points1) || 0) : 0;
+  const points2 = entry ? (Number(entry.points2) || 0) : 0;
+  return { cls: points1 > 0 || points2 > 0 ? "pill-green" : "pill-red", text: `1: ${formatPower(points1)} · 2: ${formatPower(points2)}` };
+}
+
 /** SS türü bir hücrenin (üye × hafta) rengini ve metnini hesaplar. */
 export function ssCellInfo(store, member, week) {
   const entry = store.entries.find((e) => e.memberId === member.id && e.weekId === week.id);
@@ -1890,6 +1918,7 @@ function weekSortValue(type, store, member, week) {
   const entry = store.entries.find((e) => e.memberId === member.id && e.weekId === week.id);
   if (!entry) return 0;
   if (type === "gvg" || type === "kodgvg") return Number(entry.points) || 0;
+  if (type === "stellar") return (Number(entry.points1) || 0) + (Number(entry.points2) || 0); // iki oturumun toplamı
   return statusOf(entry) === "joined" ? (Number(entry.points) || 0) : 0;
 }
 

@@ -61,10 +61,20 @@ function optionsToMap(options) {
   return map;
 }
 
+/**
+ * "/report-participation"daki etkinlik seçimini (type, session) çiftine çevirir.
+ * Stellar Pursuit'in iki oturumu ayrı seçenekler olarak gelir ("stellar1"/"stellar2",
+ * bkz. discord-register-commands.js); diğer türlerde oturum yoktur.
+ */
+function parseEventChoice(value) {
+  if (value === "stellar1" || value === "stellar2") return { type: "stellar", session: Number(value.slice(-1)) };
+  return { type: value, session: null };
+}
+
 /** AI'nin okuduğu tek bir sonucu, oyuncuya gösterilecek kısa bir özete çevirir — kendi Discord dilinde (bkz. api/_lib/botMessages.js). */
-function summarizeExtracted(type, extracted, msg) {
-  const label = EVENT_LABELS[type] || type;
-  if (type === "gvg" || type === "kodgvg") {
+function summarizeExtracted(type, extracted, msg, session) {
+  const label = session ? `${EVENT_LABELS[type] || type} (${session})` : (EVENT_LABELS[type] || type);
+  if (type === "gvg" || type === "kodgvg" || type === "stellar") {
     return `${msg.recorded(label)}: **${Number(extracted.points) || 0}**. ${msg.pendingApproval}`;
   }
   if (type === "kod" || type === "svs") {
@@ -106,7 +116,7 @@ async function patchOriginalMessage(interactionToken, content) {
 
 async function handleKatilimBildir(interaction, member) {
   const options = optionsToMap(interaction.data.options);
-  const type = options.event;
+  const { type, session } = parseEventChoice(options.event);
   const attachmentId = options.screenshot;
   const attachment = interaction.data.resolved?.attachments?.[attachmentId];
   const interactionToken = interaction.token;
@@ -146,12 +156,13 @@ async function handleKatilimBildir(interaction, member) {
         event_type: type,
         week_id: weekId,
         image_url: attachment.url,
-        ai_extracted: extracted,
+        // Stellar Pursuit: puanın hangi oturuma ait olduğu (AI okuyamasa bile) saklanır — admin onayında kullanılır.
+        ai_extracted: type === "stellar" ? { points: extracted ? extracted.points : null, session } : extracted,
         ai_unmatched: !extracted
       }
     });
 
-    const message = extracted ? summarizeExtracted(type, extracted, msg) : msg.unmatched;
+    const message = extracted ? summarizeExtracted(type, extracted, msg, session) : msg.unmatched;
     await patchOriginalMessage(interactionToken, message);
   } catch (error) {
     console.error("[discord-interactions] /report-participation işlenirken hata:", error);

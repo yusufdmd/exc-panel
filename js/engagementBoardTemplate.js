@@ -32,7 +32,8 @@
     { body: { x: 918, y: 314, w: 172, h: 810 }, head: { x: 946, y: 244, w: 128, h: 54 }, color: "#FFB3B3" }
   ];
 
-  const EVENTS_LINE = "GVG • KoD-GVG • SVS • King of Desert • Sandstorm";
+  // İki satır: tek satırda şerit, başlık arması altındaki defne dallarının üstüne taşıyordu.
+  const EVENTS_LINES = ["GVG • KoD-GVG • SVS • King of Desert", "Sandstorm • Stellar Pursuit"];
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -136,9 +137,9 @@
                          0 5px 8px rgba(0,0,0,.65), 0 0 14px rgba(255,196,70,.45); }
       .ebx-title-line.l1 { font-size:46px; }
       .ebx-title-line.l2 { font-size:40px; margin-top:4px; }
-      .ebx-events { position:absolute; left:406px; top:160px; width:332px; height:28px; border-radius:14px;
+      .ebx-events { position:absolute; left:406px; top:156px; width:332px; height:38px; border-radius:14px; padding-top:2px;
              background:linear-gradient(180deg, #13307e, #0b1f57); box-shadow:0 0 4px 3px #0d2463;
-             font-size:12.5px; font-weight:700; line-height:28px; color:#f3f6ff; white-space:nowrap; letter-spacing:.2px; }
+             font-size:12.5px; font-weight:700; line-height:17px; color:#f3f6ff; white-space:nowrap; letter-spacing:.2px; }
       .ebx-head { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:6px;
              background:#0a0814; box-shadow:0 0 3px 2px #0a0814; } /* tam opak: arka plandaki eski "Participation" yazısı sızmasın */
       .ebx-head-pct { font-size:29px; font-weight:700; line-height:1; color:var(--c); text-shadow:0 0 8px var(--c), 0 2px 0 #000; }
@@ -155,7 +156,7 @@
     </style>
     <div class="ebx" style="background-image:url('${opts.bgUrl}');">
       <div class="ebx-title"><div class="ebx-title-line l1">PARTICIPATION</div><div class="ebx-title-line l2">BOARD</div></div>
-      <div class="ebx-events">${escapeHtml(EVENTS_LINE)}</div>
+      <div class="ebx-events">${EVENTS_LINES.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>
       ${heads}
       ${bodies}
       ${opts.periodLine ? `<div class="ebx-period">${escapeHtml(opts.periodLine)}</div>` : ""}

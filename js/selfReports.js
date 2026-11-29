@@ -15,7 +15,7 @@ import { entryToDbPayload, mapEntry } from "./events.js";
 import { state, t, escapeHtml, showToast, registerRenderer, renderAll, isExempt } from "./ui.js";
 import { supabase } from "./supabase.js";
 
-const EVENT_LABELS = { svs: "SVS", ss: "Sandstorm (SS)", kod: "King of Desert (KoD)", gvg: "GVG", kodgvg: "KoD-GVG" };
+const EVENT_LABELS = { svs: "SVS", ss: "Sandstorm (SS)", kod: "King of Desert (KoD)", gvg: "GVG", kodgvg: "KoD-GVG", stellar: "Stellar Pursuit" };
 // Discord'dan kendi kendine bildirim SADECE bu 3 etkinlik için var (kullanıcı
 // talebi, bkz. api/discord-register-commands.js'teki komut seçenekleri) -
 // "Bu Hafta Eksik Olanlar" listesi de aynı 3'le sınırlı, aksi halde SS/GVG
@@ -23,7 +23,9 @@ const EVENT_LABELS = { svs: "SVS", ss: "Sandstorm (SS)", kod: "King of Desert (K
 // etmiş olurduk. EVENT_LABELS'ın kendisi 5 türü de tutmaya devam ediyor -
 // bu kısıtlamadan ÖNCE gelmiş eski ss/gvg bildirimleri hâlâ doğru etiketle
 // gösterilebilsin diye (bkz. renderSelfReports).
-const SELF_REPORTABLE_TYPES = ["svs", "kod", "kodgvg"];
+const SELF_REPORTABLE_TYPES = ["svs", "kod", "kodgvg", "stellar"];
+// Sadece puan okunan (katıldı/katılmadı durumu olmayan) türler — onay ekranında durum satırı gizlenir.
+const POINTS_ONLY_TYPES = ["kodgvg", "stellar"];
 
 export function mapSelfReportSubmission(row) {
   return {
@@ -53,7 +55,9 @@ function getSelfReportEdit(sub) {
       eventType: sub.eventType,
       status: ex.status === "absent" ? "absent" : "joined",
       points: ex.points != null ? Number(ex.points) : 0,
-      excused: !!ex.excused
+      excused: !!ex.excused,
+      // Stellar Pursuit: puanın hangi oturuma ait olduğu (oyuncu bildirirken seçer, admin düzeltebilir).
+      session: String(ex.session) === "2" ? "2" : "1"
     };
   }
   return selfReportEdits[sub.id];
@@ -77,6 +81,7 @@ export function setSelfReportEditField(id, field, value) {
 /** AI'nin (veya admin'in düzelttiği) değeri kısa, okunur bir özete çevirir — satırda, modalı açmadan önce bir fikir versin diye. */
 function summarizeEdit(edit) {
   if (edit.eventType === "kodgvg") return `${Number(edit.points) || 0} ${t("thPointsCol")}`;
+  if (edit.eventType === "stellar") return `${t("stellarSession" + edit.session)} · ${Number(edit.points) || 0} ${t("thPointsCol")}`;
   return `${edit.status === "joined" ? t("legendJoined") : t("legendNotJoined")}${edit.excused ? " (M)" : ""} · ${Number(edit.points) || 0}p`;
 }
 
@@ -166,8 +171,10 @@ function renderSelfReportReviewModal() {
   document.getElementById("selfReportReviewNoWeek").style.display = sortedWeeks.length ? "none" : "block";
   weekSelectEl.style.display = sortedWeeks.length ? "" : "none";
 
-  const isKodGvg = edit.eventType === "kodgvg";
-  document.getElementById("selfReportReviewStatusRow").style.display = isKodGvg ? "none" : "flex";
+  const isPointsOnly = POINTS_ONLY_TYPES.includes(edit.eventType);
+  document.getElementById("selfReportReviewStatusRow").style.display = isPointsOnly ? "none" : "flex";
+  document.getElementById("selfReportReviewSessionRow").style.display = edit.eventType === "stellar" ? "" : "none";
+  document.getElementById("selfReportReviewSession").value = edit.session;
   document.getElementById("selfReportReviewStatus").value = edit.status;
   document.getElementById("selfReportReviewExcused").checked = edit.excused;
   document.getElementById("selfReportReviewPoints").value = edit.points;
@@ -210,8 +217,16 @@ export async function approveSelfReportSubmission(id) {
     const week = store ? store.weeks.find((w) => w.id === weekId) : null;
     const member = state.members.find((m) => m.id === sub.memberId);
 
+    // Stellar Pursuit: bildirim tek bir oturumun puanını taşır — o hafta için diğer
+    // oturumun zaten kayıtlı puanı (elle girilmiş ya da başka bir bildirimden) korunur.
     const entry = eventType === "kodgvg"
       ? { weekId, points: Number(edit.points) || 0 }
+      : eventType === "stellar"
+      ? {
+          weekId,
+          points1: edit.session === "1" ? Number(edit.points) || 0 : (previousEntry ? Number(previousEntry.points1) || 0 : 0),
+          points2: edit.session === "2" ? Number(edit.points) || 0 : (previousEntry ? Number(previousEntry.points2) || 0 : 0)
+        }
       : { weekId, status: edit.status, points: Number(edit.points) || 0, excused: !!edit.excused };
     const payload = entryToDbPayload(eventType, entry, sub.memberId);
     const row = await upsertRecord(eventType, payload);
@@ -220,7 +235,8 @@ export async function approveSelfReportSubmission(id) {
     if (index >= 0) store.entries[index] = mapped; else store.entries.push(mapped);
 
     await updateSelfReportSubmission(id, {
-      status: "approved", event_type: eventType, week_id: weekId, ai_extracted: entry, ai_unmatched: false,
+      status: "approved", event_type: eventType, week_id: weekId,
+      ai_extracted: eventType === "stellar" ? { ...entry, session: Number(edit.session) } : entry, ai_unmatched: false,
       reviewed_by: state.currentAdminUsername || null, reviewed_at: new Date().toISOString()
     });
     state.selfReportSubmissions = state.selfReportSubmissions.filter((s) => s.id !== id);

@@ -24,6 +24,8 @@ const isSvsPoint = (e) => !!e && e.status === "joined";
 const isKodPoint = (e) => !!e && e.status === "joined";
 const isGvgPoint = (e) => !!e && (Number(e.points) || 0) >= GVG_GREEN_THRESHOLD;
 const isKodGvgPoint = (e) => !!e && (Number(e.points) || 0) >= KODGVG_GREEN_THRESHOLD;
+// Stellar Pursuit: iki oturumdan HERHANGİ birinde puan > 0 ise o hafta 1 puan (ikisine de katılmak yine 1).
+const isStellarPoint = (e) => !!e && ((Number(e.points1) || 0) > 0 || (Number(e.points2) || 0) > 0);
 // SS: sadece etkinlik listesine alınan (gruba atanmış) üyeler için o hafta sayılır
 // (katıldı 1/1, katılmadı 0/1); listede olmayanlar için hafta hesaba hiç girmez.
 const isSsPoint = (e) => !!e && !!e.group && !!e.attended;
@@ -58,17 +60,18 @@ function categoryStat(entries, member, weeks, isPoint, isApplicable) {
   return { attended, applicable };
 }
 
-/** `stores` = { svs: {weeks, entries}, ss: {...}, kod: {...}, gvg: {...}, kodgvg: {...} } (bkz. mapEventStore). */
+/** `stores` = { svs: {weeks, entries}, ss: {...}, kod: {...}, gvg: {...}, kodgvg: {...}, stellar: {...} } (bkz. mapEventStore). */
 function computeEngagementRow(member, period, stores) {
   const svs = categoryStat(stores.svs.entries, member, periodWeeks(stores.svs.weeks, period), isSvsPoint);
   const ss = categoryStat(stores.ss.entries, member, periodWeeks(stores.ss.weeks, period), isSsPoint, isSsApplicable);
   const kod = categoryStat(stores.kod.entries, member, periodWeeks(stores.kod.weeks, period), isKodPoint);
   const gvg = categoryStat(stores.gvg.entries, member, periodWeeks(stores.gvg.weeks, period), isGvgPoint);
   const kodgvg = categoryStat(stores.kodgvg.entries, member, periodWeeks(stores.kodgvg.weeks, period), isKodGvgPoint);
+  const stellar = categoryStat(stores.stellar.entries, member, periodWeeks(stores.stellar.weeks, period), isStellarPoint);
   return {
     member: { id: member.id, name: member.name, rank: member.rank },
-    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended,
-    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable
+    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended + stellar.attended,
+    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable + stellar.applicable
   };
 }
 

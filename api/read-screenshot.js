@@ -39,7 +39,7 @@ const { readScreenshots, readTeamPower, MAX_IMAGES } = require("./_lib/screensho
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://sbzctjpthorlypfrqgte.supabase.co";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_FNxETjiXZ4tiWqzgyR0vng_vKxGGSp9";
-const SELF_REPORTABLE_TYPES = ["svs", "kod", "kodgvg"];
+const SELF_REPORTABLE_TYPES = ["svs", "kod", "kodgvg", "stellar"];
 // "teamPower" roster almadığı için SELF_REPORTABLE_TYPES'tan ayrı tutulur
 // (aşağıdaki roster uzunluğu kontrolü ona uygulanmaz).
 const VIEWER_ALLOWED_TYPES = [...SELF_REPORTABLE_TYPES, "teamPower"];
@@ -81,7 +81,7 @@ module.exports = async (req, res) => {
     }
 
     const { type, roster, images } = req.body || {};
-    const validTypes = ["gvg", "svs", "ss", "kod", "kodgvg", "other", "power", "ss_applied", "teamPower"];
+    const validTypes = ["gvg", "svs", "ss", "kod", "kodgvg", "stellar", "other", "power", "ss_applied", "teamPower"];
     if (!validTypes.includes(type)) {
       res.status(400).json({ error: "Geçersiz etkinlik türü." });
       return;

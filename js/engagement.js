@@ -24,6 +24,9 @@
 //     GVG 6 gün, KOD-GVG 7 gün üzerinden hesaplandığı için eşikleri FARKLI)
 //     ulaşmışsa 1 puan — ikisi birbirinden tamamen ayrı haftalar/kayıtlar
 //     olarak tutulur (bkz. state.gvg / state.kodgvg).
+//   - Stellar Pursuit: haftada iki oturum; oturumlardan HERHANGİ birinde puanı
+//     0'dan büyükse 1 puan (ikisine de katılmak yine 1 puan). Hiçbirinde puanı
+//     yoksa 0/1 — kayıt/başvuru olmadığı için her muaf olmayan hafta paydaya girer.
 // =====================================================================
 
 import { createEngagementPeriod as dbCreateEngagementPeriod, closeEngagementPeriod as dbCloseEngagementPeriod, deleteEngagementPeriod as dbDeleteEngagementPeriod, restoreEngagementPeriod as dbRestoreEngagementPeriod, getEngagementPeriods, setSetting as dbSetSetting, logActivity } from "./database.js";
@@ -39,6 +42,7 @@ const isSvsPoint = (e) => !!e && e.status === "joined";
 const isKodPoint = (e) => !!e && e.status === "joined";
 const isGvgPoint = (e) => !!e && (Number(e.points) || 0) >= GVG_THRESHOLDS.gvg.green;
 const isKodGvgPoint = (e) => !!e && (Number(e.points) || 0) >= GVG_THRESHOLDS.kodgvg.green;
+const isStellarPoint = (e) => !!e && ((Number(e.points1) || 0) > 0 || (Number(e.points2) || 0) > 0);
 /**
  * SS: sadece etkinlik listesine alınan (bir gruba atanmış) üyeler için o hafta
  * değerlendirilir — katıldıysa 1/1, katılmadıysa 0/1. Listeye alınmayanlar
@@ -97,6 +101,7 @@ function computeEngagementRow(member, period) {
   const kod = categoryStat(state.kod, member, periodWeeks(state.kod, period), isKodPoint);
   const gvg = categoryStat(state.gvg, member, periodWeeks(state.gvg, period), isGvgPoint);
   const kodgvg = categoryStat(state.kodgvg, member, periodWeeks(state.kodgvg, period), isKodGvgPoint);
+  const stellar = categoryStat(state.stellar, member, periodWeeks(state.stellar, period), isStellarPoint);
   return {
     // Sadece görüntüleme/eşleştirme için gereken küçük bir anlık görüntü —
     // dönem kapanıp dondurulduğunda bu haliyle kalıcı olarak saklanır,
@@ -107,8 +112,9 @@ function computeEngagementRow(member, period) {
     kodPoints: kod.attended, kodApplicable: kod.applicable,
     gvgPoints: gvg.attended, gvgApplicable: gvg.applicable,
     kodGvgPoints: kodgvg.attended, kodGvgApplicable: kodgvg.applicable,
-    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended,
-    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable
+    stellarPoints: stellar.attended, stellarApplicable: stellar.applicable,
+    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended + stellar.attended,
+    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable + stellar.applicable
   };
 }
 
@@ -120,7 +126,7 @@ function getRowsForPeriod(period) {
 }
 
 function hasAnyPeriodWeek(period) {
-  return [state.svs, state.ss, state.kod, state.gvg, state.kodgvg].some((store) => periodWeeks(store, period).length > 0);
+  return [state.svs, state.ss, state.kod, state.gvg, state.kodgvg, state.stellar].some((store) => periodWeeks(store, period).length > 0);
 }
 
 function periodOptionLabel(period) {
@@ -214,6 +220,7 @@ export function renderEngagement() {
           <th onclick="setEngagementSort('kodPoints')">King of Desert</th>
           <th onclick="setEngagementSort('gvgPoints')">GVG</th>
           <th onclick="setEngagementSort('kodGvgPoints')">KOD - GVG</th>
+          <th onclick="setEngagementSort('stellarPoints')">Stellar Pursuit</th>
           <th onclick="setEngagementSort('total')">${t("thEngagementTotal")}</th>
         </tr>
       </thead>
@@ -227,6 +234,7 @@ export function renderEngagement() {
             <td class="num-cell">${formatRatio(row.kodPoints, row.kodApplicable)}</td>
             <td class="num-cell">${formatRatio(row.gvgPoints, row.gvgApplicable)}</td>
             <td class="num-cell">${formatRatio(row.kodGvgPoints, row.kodGvgApplicable)}</td>
+            <td class="num-cell">${formatRatio(row.stellarPoints, row.stellarApplicable)}</td>
             <td class="num-cell" style="color:var(--cyan-ink); font-weight:700;">${formatRatio(row.total, row.totalApplicable)}</td>
           </tr>
         `).join("")}
@@ -646,6 +654,7 @@ export function openEngagementReportModal() {
   const kodWeeks = periodWeeks(state.kod, period);
   const gvgWeeks = periodWeeks(state.gvg, period);
   const kodGvgWeeks = periodWeeks(state.kodgvg, period);
+  const stellarWeeks = periodWeeks(state.stellar, period);
 
   document.getElementById("overallReportBody").innerHTML = `
     <table>
@@ -659,6 +668,7 @@ export function openEngagementReportModal() {
           <th>King of Desert</th>
           <th>GVG</th>
           <th>KOD - GVG</th>
+          <th>Stellar Pursuit</th>
         </tr>
       </thead>
       <tbody>
@@ -672,6 +682,7 @@ export function openEngagementReportModal() {
             <td>${periodWeekChips(state.kod, row.member, kodWeeks, isKodPoint)}</td>
             <td>${periodWeekChips(state.gvg, row.member, gvgWeeks, isGvgPoint)}</td>
             <td>${periodWeekChips(state.kodgvg, row.member, kodGvgWeeks, isKodGvgPoint)}</td>
+            <td>${periodWeekChips(state.stellar, row.member, stellarWeeks, isStellarPoint)}</td>
           </tr>
         `).join("")}
       </tbody>

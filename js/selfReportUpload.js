@@ -29,12 +29,13 @@ import { supabase } from "./supabase.js";
 // Discord'daki self-report kısıtının AYNISI (bkz. selfReports.js'teki
 // SELF_REPORTABLE_TYPES) - elle senkron tutulan bir kopya, ikisi de
 // tarayıcı tarafında aynı dilde ama ayrı modüller olduğu için.
-const UPLOAD_TYPES = ["svs", "kod", "kodgvg"];
-
-const uploadState = { eventType: "svs", memberId: null, file: null, query: "", sending: false };
+const UPLOAD_TYPES = ["svs", "kod", "kodgvg", "stellar"];
+// session: sadece Stellar Pursuit için — puanın hangi oturuma ait olduğu (ekran görüntüsünde yazmıyor).
+const uploadState = { eventType: "svs", session: "1", memberId: null, file: null, query: "", sending: false };
 
 export function openSelfReportUploadModal() {
   uploadState.eventType = "svs";
+  uploadState.session = "1";
   uploadState.memberId = null;
   uploadState.file = null;
   uploadState.query = "";
@@ -54,6 +55,11 @@ export function closeSelfReportUploadModal() {
 export function setSelfReportUploadType(type) {
   if (!UPLOAD_TYPES.includes(type)) return;
   uploadState.eventType = type;
+  renderSelfReportUploadModal();
+}
+
+export function setSelfReportUploadSession(session) {
+  uploadState.session = session === "2" ? "2" : "1";
   renderSelfReportUploadModal();
 }
 
@@ -83,6 +89,10 @@ function renderSelfReportUploadModal() {
     btn.classList.toggle("active", btn.dataset.type === uploadState.eventType);
   });
 
+  const sessionRow = document.getElementById("selfReportUploadSessionRow");
+  if (sessionRow) sessionRow.style.display = uploadState.eventType === "stellar" ? "" : "none";
+  const sessionSelect = document.getElementById("selfReportUploadSession");
+  if (sessionSelect) sessionSelect.value = uploadState.session;
   const query = uploadState.query.trim().toLowerCase();
   const resultsEl = document.getElementById("selfReportUploadMemberResults");
   if (resultsEl) {
@@ -140,7 +150,10 @@ export async function submitSelfReportUpload() {
       event_type: uploadState.eventType,
       week_id: weekId,
       image_url: imageUrl,
-      ai_extracted: result ? { status: result.status, points: result.points, excused: result.excused } : null,
+      ai_extracted: uploadState.eventType === "stellar"
+        // AI okuyamasa bile oturum seçimi korunur — admin onay ekranında doğru oturumla açılsın.
+        ? { points: result ? result.points : null, session: Number(uploadState.session) }
+        : (result ? { status: result.status, points: result.points, excused: result.excused } : null),
       ai_unmatched: !result,
       status: "pending"
     });

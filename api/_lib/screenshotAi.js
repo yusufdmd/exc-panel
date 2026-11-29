@@ -38,7 +38,9 @@ function parseDataUrl(imageDataUrl) {
 function buildResponseSchema(type) {
   const memberIdField = { type: "STRING", description: "Roster listesindeki üyenin id alanı (birebir kopyalanmalı, uydurulmamalı)." };
   let itemProps;
-  if (type === "gvg" || type === "kodgvg") {
+  // Stellar Pursuit de GVG gibi "üye + puan" okur; puanın hangi oturuma ait olduğunu
+  // çağıran taraf (admin seçimi / oyuncunun bildirimi) belirler, ekran görüntüsünde yazmıyor.
+  if (type === "gvg" || type === "kodgvg" || type === "stellar") {
     itemProps = {
       memberId: memberIdField,
       points: { type: "NUMBER", description: "Ekran görüntüsünde bu üye için görünen puan/skor." }

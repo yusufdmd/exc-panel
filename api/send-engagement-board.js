@@ -65,6 +65,7 @@ function mapWeek(row) {
 }
 function mapEntry(type, row) {
   if (type === "gvg" || type === "kodgvg") return { memberId: row.member_id, weekId: row.week_id, points: row.points };
+  if (type === "stellar") return { memberId: row.member_id, weekId: row.week_id, points1: row.points_1, points2: row.points_2 };
   if (type === "ss") return { memberId: row.member_id, weekId: row.week_id, group: row.group_name, attended: row.attended, appliedSlot1: !!row.applied_slot_1, appliedSlot2: !!row.applied_slot_2, appliedSlot3: !!row.applied_slot_3 };
   return { memberId: row.member_id, weekId: row.week_id, status: row.status }; // kod/svs
 }
@@ -130,8 +131,8 @@ module.exports = async (req, res) => {
       return;
     }
 
-    const [svs, gvg, ss, kod, kodgvg] = await Promise.all([
-      loadEventStore("svs"), loadEventStore("gvg"), loadEventStore("ss"), loadEventStore("kod"), loadEventStore("kodgvg")
+    const [svs, gvg, ss, kod, kodgvg, stellar] = await Promise.all([
+      loadEventStore("svs"), loadEventStore("gvg"), loadEventStore("ss"), loadEventStore("kod"), loadEventStore("kodgvg"), loadEventStore("stellar")
     ]);
     const members = membersRaw.map(mapMember);
     const tiers = (tiersSetting[0] && Array.isArray(tiersSetting[0].value) && tiersSetting[0].value.length === 3)
@@ -139,7 +140,7 @@ module.exports = async (req, res) => {
       : [70, 50, 30];
 
     const periodApp = { startDate: period.start_date, endDate: period.end_date || null, results: period.results || null };
-    const buckets = buildEngagementBuckets(periodApp, members, { svs, gvg, ss, kod, kodgvg }, tiers);
+    const buckets = buildEngagementBuckets(periodApp, members, { svs, gvg, ss, kod, kodgvg, stellar }, tiers);
 
     const html = boardTemplate.buildEngagementBoardDocument({
       bgUrl: dataUri("images/engagement-board-bg.jpg", "image/jpeg"),
