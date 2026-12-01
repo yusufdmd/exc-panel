@@ -1892,11 +1892,12 @@ export function ssCellInfo(store, member, week) {
   }
   const excused = !!entry.excused;
   const cls = entry.attended ? "pill-green" : excused ? "pill-yellow" : "pill-red";
-  // A/B grupları Stellar Pursuit'teki "1: … · 2: …" gibi yan yana gösterilir: üyenin
-  // grubunda durumu (✓ katıldı / ✕ katılmadı / M mazeretli), diğer grupta "—".
+  // Sadece üyenin grubu, durumuyla birlikte: "A ✓" (katıldı), "B ✕" (katılmadı), "A · M"
+  // (mazeretli). Diğer grup hiç yazılmaz — "A: ✓ · B: —" biçimi, rengin tüm hücreye
+  // yayılması yüzünden B'de de bir şey varmış gibi okunuyordu (kullanıcı geri bildirimi).
   if (entry.group === "A" || entry.group === "B") {
-    const mark = entry.attended ? "✓" : excused ? "M" : "✕";
-    return { cls, text: `A: ${entry.group === "A" ? mark : "—"} · B: ${entry.group === "B" ? mark : "—"}` };
+    const text = entry.attended ? `${entry.group} ✓` : excused ? `${entry.group} · M` : `${entry.group} ✕`;
+    return { cls, text };
   }
   // Eylül 2026'da kısa bir süre grup yerine saat dilimi ("1"/"2"/"3") kaydedilmişti —
   // o eski haftalar eskisi gibi gösterilir.
