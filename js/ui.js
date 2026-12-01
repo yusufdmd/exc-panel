@@ -1704,7 +1704,8 @@ export function statusOf(entry) {
 
 /** {cls, text} biçimindeki hücre bilgisini tablo `<td>` hücresine dönüştürür. */
 export function cellInfoHtml(info) {
-  return `<td class="week-col"><span class="cell-pill ${info.cls}">${info.text}</span></td>`;
+  // info.html: hücrenin kendi özel işaretlemesi (ör. SS'te yan yana A/B kutuları, bkz. ssCellInfo).
+  return `<td class="week-col">${info.html || `<span class="cell-pill ${info.cls}">${info.text}</span>`}</td>`;
 }
 
 /** Bugünün tarihini "YYYY-MM-DD" biçiminde döndürür. */
@@ -1892,12 +1893,16 @@ export function ssCellInfo(store, member, week) {
   }
   const excused = !!entry.excused;
   const cls = entry.attended ? "pill-green" : excused ? "pill-yellow" : "pill-red";
-  // Sadece üyenin grubu, durumuyla birlikte: "A ✓" (katıldı), "B ✕" (katılmadı), "A · M"
-  // (mazeretli). Diğer grup hiç yazılmaz — "A: ✓ · B: —" biçimi, rengin tüm hücreye
-  // yayılması yüzünden B'de de bir şey varmış gibi okunuyordu (kullanıcı geri bildirimi).
+  // A ve B yan yana, AYRI iki kutu (html — sadece etkinlik tablosu, bkz. cellInfoHtml): üyenin
+  // grubu durumunun rengiyle ("A ✓" yeşil / "A ✕" kırmızı / "A M" sarı), diğer grup soluk gri.
+  // Tek kutuda "A: ✓ · B: —" biçimi, renk tüm hücreye yayıldığı için kafa karıştırıyordu.
+  // `text` (CSV, oyuncu kartı, rapor etiketleri) kısa tek etiket olarak kalır.
   if (entry.group === "A" || entry.group === "B") {
-    const text = entry.attended ? `${entry.group} ✓` : excused ? `${entry.group} · M` : `${entry.group} ✕`;
-    return { cls, text };
+    const mark = entry.attended ? "✓" : excused ? "M" : "✕";
+    const groupPill = (grp) => grp === entry.group
+      ? `<span class="cell-pill ${cls}" style="min-width:44px;">${grp} ${mark}</span>`
+      : `<span class="cell-pill pill-gray" style="min-width:44px; opacity:.5;">${grp}</span>`;
+    return { cls, text: `${entry.group} ${mark}`, html: `<span style="display:inline-flex; gap:4px;">${groupPill("A")}${groupPill("B")}</span>` };
   }
   // Eylül 2026'da kısa bir süre grup yerine saat dilimi ("1"/"2"/"3") kaydedilmişti —
   // o eski haftalar eskisi gibi gösterilir.
