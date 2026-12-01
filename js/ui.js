@@ -1890,9 +1890,17 @@ export function ssCellInfo(store, member, week) {
     const applied = !!(entry.appliedSlot1 || entry.appliedSlot2 || entry.appliedSlot3);
     return { cls: "pill-gray", text: applied ? t("ssAppliedNotSelected") : t("notRegistered") };
   }
-  if (entry.attended) return { cls: "pill-green", text: entry.group };
   const excused = !!entry.excused;
-  return { cls: excused ? "pill-yellow" : "pill-red", text: entry.group + (excused ? " (M)" : "") };
+  const cls = entry.attended ? "pill-green" : excused ? "pill-yellow" : "pill-red";
+  // A/B grupları Stellar Pursuit'teki "1: … · 2: …" gibi yan yana gösterilir: üyenin
+  // grubunda durumu (✓ katıldı / ✕ katılmadı / M mazeretli), diğer grupta "—".
+  if (entry.group === "A" || entry.group === "B") {
+    const mark = entry.attended ? "✓" : excused ? "M" : "✕";
+    return { cls, text: `A: ${entry.group === "A" ? mark : "—"} · B: ${entry.group === "B" ? mark : "—"}` };
+  }
+  // Eylül 2026'da kısa bir süre grup yerine saat dilimi ("1"/"2"/"3") kaydedilmişti —
+  // o eski haftalar eskisi gibi gösterilir.
+  return { cls, text: entry.group + (!entry.attended && excused ? " (M)" : "") };
 }
 
 /** Bir üyenin belirli bir GVG deposundaki toplam puanını hesaplar. */

@@ -206,7 +206,7 @@ export function openEntryModal(type, weekId) {
   } else if (type === "kod") {
     thead.innerHTML = `<tr><th>${t("thStatus")}</th><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thPointsCol")}</th><th>${t("thExcused")}</th></tr>`;
   } else {
-    thead.innerHTML = `<tr><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thAppliedSlots")}</th><th>${t("thGroup")}</th><th>${t("thAttendStatus")}</th></tr>`;
+    thead.innerHTML = `<tr><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thAppliedSlots")}</th><th>${t("groupA")}</th><th>${t("groupB")}</th></tr>`;
   }
   document.getElementById("entryOverlay").classList.add("active");
   renderEntryRows();
@@ -275,18 +275,31 @@ function captureEntryRowsLocalEdits() {
         touched: pts1Input.dataset.touched === "1" || pts2Input.dataset.touched === "1"
       };
     } else {
-      // ss
-      const grpSelect = tr.querySelector(".grp-select");
-      if (!grpSelect) return;
-      localEdits[grpSelect.dataset.mid] = {
-        group: grpSelect.value,
-        attendStatus: tr.querySelector(".attend-status-select").value,
+      // ss — A/B sütunlarındaki seçimden (en fazla biri dolu) grup + durum türetilir.
+      const aSelect = tr.querySelector('.ss-grp-status[data-grp="A"]');
+      const bSelect = tr.querySelector('.ss-grp-status[data-grp="B"]');
+      if (!aSelect || !bSelect) return;
+      const picked = aSelect.value ? "A" : bSelect.value ? "B" : "";
+      localEdits[aSelect.dataset.mid] = {
+        group: picked || (aSelect.dataset.legacyGroup || ""),
+        attendStatus: picked ? (picked === "A" ? aSelect.value : bSelect.value) : (aSelect.dataset.legacyStatus || "absent"),
         appliedSlot1: tr.querySelector('.applied-slot-check[data-slot="1"]').checked,
         appliedSlot2: tr.querySelector('.applied-slot-check[data-slot="2"]').checked,
         appliedSlot3: tr.querySelector('.applied-slot-check[data-slot="3"]').checked
       };
     }
   });
+}
+
+/** SS toplu girişinde A ya da B sütununda bir durum seçilince, aynı satırdaki diğer grubu "—" yapar — üye tek bir grupta olabilir. */
+export function onSsGroupStatusChange(select) {
+  if (!select.value) return;
+  const other = select.dataset.grp === "A" ? "B" : "A";
+  const otherSelect = select.closest("tr").querySelector(`.ss-grp-status[data-grp="${other}"]`);
+  if (otherSelect) otherSelect.value = "";
+  // Eski (saat dilimli) bir kayıt A ya da B'ye taşındıysa artık eski değer korunmamalı.
+  const aSelect = select.closest("tr").querySelector('.ss-grp-status[data-grp="A"]');
+  if (aSelect) { delete aSelect.dataset.legacyGroup; delete aSelect.dataset.legacyStatus; }
 }
 
 /** Arama kutusunun oninput'u — yeniden kurmadan önce o anki (kaydedilmemiş) seçimleri saklar (bkz. captureEntryRowsLocalEdits). */
@@ -390,6 +403,21 @@ export function renderEntryRows() {
       const appliedSlot1 = local ? !!local.appliedSlot1 : (appliedDraft && appliedDraft.slot1 != null ? !!appliedDraft.slot1 : (entry ? !!entry.appliedSlot1 : false));
       const appliedSlot2 = local ? !!local.appliedSlot2 : (appliedDraft && appliedDraft.slot2 != null ? !!appliedDraft.slot2 : (entry ? !!entry.appliedSlot2 : false));
       const appliedSlot3 = local ? !!local.appliedSlot3 : (appliedDraft && appliedDraft.slot3 != null ? !!appliedDraft.slot3 : (entry ? !!entry.appliedSlot3 : false));
+      // A/B sütunları: üyenin grubundaki sütunda durumu, diğerinde "—". Eski (saat dilimi
+      // "1"/"2"/"3" kaydedilmiş) haftalarda ikisi de "—" görünür, eski değer bir notla
+      // gösterilir ve admin A ya da B seçmedikçe kayıt olduğu gibi korunur (bkz. saveEntry).
+      const isLegacyGroup = group && group !== "A" && group !== "B";
+      const legacyAttrs = isLegacyGroup ? ` data-legacy-group="${escapeHtml(group)}" data-legacy-status="${attendStatus}"` : "";
+      const groupStatusSelect = (grp, extraAttrs) => {
+        const value = group === grp ? attendStatus : "";
+        return `<select class="ss-grp-status" data-mid="${member.id}" data-grp="${grp}"${extraAttrs} onchange="onSsGroupStatusChange(this)">
+          <option value="" ${value === "" ? "selected" : ""}>${t("groupNone")}</option>
+          <option value="joined" ${value === "joined" ? "selected" : ""}>${t("statusYes")}</option>
+          <option value="absent" ${value === "absent" ? "selected" : ""}>${t("statusNo")}</option>
+          <option value="excused" ${value === "excused" ? "selected" : ""}>${t("ssExcusedStatus")}</option>
+        </select>`;
+      };
+      const legacyNote = isLegacyGroup ? `<div style="font-size:11px; color:var(--text-dim); margin-top:2px;">${escapeHtml(ssGroupLabel(group))}</div>` : "";
       return `<tr>
         <td>${escapeHtml(member.name)}</td>
         <td><span class="rank-badge ${rankClass(member.rank)}" style="font-size:11px;padding:2px 8px;">${member.rank}</span></td>
@@ -398,16 +426,8 @@ export function renderEntryRows() {
           <label style="margin-right:8px;"><input type="checkbox" class="applied-slot-check" data-mid="${member.id}" data-slot="2" ${appliedSlot2 ? "checked" : ""}> ${t("ssSlot2")}</label>
           <label><input type="checkbox" class="applied-slot-check" data-mid="${member.id}" data-slot="3" ${appliedSlot3 ? "checked" : ""}> ${t("ssSlot3")}</label>
         </td>
-        <td><select class="grp-select" data-mid="${member.id}">
-          <option value="" ${group === "" ? "selected" : ""}>${t("groupNone")}</option>
-          <option value="A" ${group === "A" ? "selected" : ""}>${t("groupA")}</option>
-          <option value="B" ${group === "B" ? "selected" : ""}>${t("groupB")}</option>
-        </select></td>
-        <td><select class="attend-status-select" data-mid="${member.id}">
-          <option value="joined" ${attendStatus === "joined" ? "selected" : ""}>${t("statusYes")}</option>
-          <option value="absent" ${attendStatus === "absent" ? "selected" : ""}>${t("statusNo")}</option>
-          <option value="excused" ${attendStatus === "excused" ? "selected" : ""}>${t("ssExcusedStatus")}</option>
-        </select></td>
+        <td>${groupStatusSelect("A", legacyAttrs)}${legacyNote}</td>
+        <td>${groupStatusSelect("B", "")}</td>
       </tr>`;
     }).join("");
   }
@@ -777,9 +797,14 @@ export async function saveEntry() {
     });
   } else {
     document.querySelectorAll("#entryRows tr").forEach((tr) => {
-      const memberId = tr.querySelector(".grp-select").dataset.mid;
-      const group = tr.querySelector(".grp-select").value;
-      const attendStatus = tr.querySelector(".attend-status-select").value;
+      const aSelect = tr.querySelector('.ss-grp-status[data-grp="A"]');
+      const bSelect = tr.querySelector('.ss-grp-status[data-grp="B"]');
+      const memberId = aSelect.dataset.mid;
+      // Üye en fazla bir grupta (bkz. onSsGroupStatusChange). İkisi de "—" ise ve satır eski
+      // (saat dilimli) bir kayıtsa o eski grup/durum aynen korunur; değilse "seçilmedi".
+      const picked = aSelect.value ? "A" : bSelect.value ? "B" : "";
+      const group = picked || aSelect.dataset.legacyGroup || "";
+      const attendStatus = picked ? (picked === "A" ? aSelect.value : bSelect.value) : (aSelect.dataset.legacyStatus || "absent");
       const attended = attendStatus === "joined";
       const excused = attendStatus === "excused";
       const appliedSlot1 = tr.querySelector('.applied-slot-check[data-slot="1"]').checked;
