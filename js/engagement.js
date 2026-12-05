@@ -425,7 +425,7 @@ function periodWeekChips(store, member, weeks, isPoint, isApplicable) {
 // yüklenir, window.EngagementBoardTemplate). Pano kendi piksel ölçüsünde
 // (1137x1383) çizilip modalın genişliğine transform:scale ile sığdırılır.
 // =====================================================================
-const BOARD_BG_URL = "../images/engagement-board-bg.webp";
+const BOARD_BG_URL = "../images/engagement-board-bg.jpg";
 const BOARD_FONT_URL = "../fonts/OpenSans-Bold.ttf";
 
 /** Dönemin satırlarını 5 dilime (100 / t2 / t3 / t4 / altı) ayırır; her dilimde isimler alfabetik. */

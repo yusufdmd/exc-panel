@@ -1,7 +1,7 @@
 // =====================================================================
 // EXC PANELİ — js/engagementBoardTemplate.js
 // =====================================================================
-// "Katılım Panosu" görselinin TEK şablonu: images/engagement-board-bg.webp
+// "Katılım Panosu" görselinin TEK şablonu: images/engagement-board-bg.jpg
 // arka planının üstüne, 5 dilim sütununun içine üye isimlerini, sütun
 // başlıklarını (eşikler ayarlanabildiği için arka plandakilerin üstüne
 // yazılır), başlığı ve etkinlik şeridini yerleştirir.
