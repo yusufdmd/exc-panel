@@ -50,7 +50,7 @@ const MESSAGES = {
 // günü, UTC — bu tarih ve her 14 günde bir tekrarı aktif, aradaki hafta pasif.
 // ss1/ss2 kasıtlı olarak burada YOK (her hafta olur, hiç atlanmaz).
 const BIWEEKLY_ANCHORS = {
-  svs: "2026-09-18",      // Cuma — bu hafta (09-11) YOK, sonraki (09-18) VAR
+  svs: "2026-12-12",      // Cumartesi (Aralık 2026'da Cuma'dan Cumartesi'ye alındı) — 12.12, 26.12 ... VAR; KOD - SVS ile aynı saatte ama ters haftalarda
   kod: "2026-09-12",      // Cumartesi ("KOD - SVS") — bu hafta VAR, sonraki YOK
   gvg1: "2026-09-19",     // Cumartesi 22:00 UTC — bu hafta (09-12) YOK, sonraki (09-19) VAR
   gvg2: "2026-09-20",     // Pazar 01:00 UTC (gece yarısını aşan GVG 2. uyarı, bir gün sonrasına denk gelir)
