@@ -143,7 +143,7 @@ module.exports = async (req, res) => {
     const buckets = buildEngagementBuckets(periodApp, members, { svs, gvg, ss, kod, kodgvg, stellar }, tiers);
 
     const html = boardTemplate.buildEngagementBoardDocument({
-      bgUrl: dataUri("images/engagement-board-bg.jpg", "image/jpeg"),
+      bgUrl: dataUri("images/engagement-board-bg.webp", "image/webp"),
       fontUrl: dataUri("fonts/OpenSans-Bold.ttf", "font/ttf"),
       tiers,
       columns: buckets.map((tier) => tier.members.map((m) => m.name)),

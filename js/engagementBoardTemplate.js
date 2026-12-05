@@ -1,7 +1,7 @@
 // =====================================================================
 // EXC PANELİ — js/engagementBoardTemplate.js
 // =====================================================================
-// "Katılım Panosu" görselinin TEK şablonu: images/engagement-board-bg.jpg
+// "Katılım Panosu" görselinin TEK şablonu: images/engagement-board-bg.webp
 // arka planının üstüne, 5 dilim sütununun içine üye isimlerini, sütun
 // başlıklarını (eşikler ayarlanabildiği için arka plandakilerin üstüne
 // yazılır), başlığı ve etkinlik şeridini yerleştirir.
@@ -19,22 +19,23 @@
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.EngagementBoardTemplate = factory();
 })(typeof self !== "undefined" ? self : this, function () {
-  const BOARD_WIDTH = 1137;
-  const BOARD_HEIGHT = 1383;
+  // Aralık 2026 şablonu (liderliğin hazırladığı): başlık ("ENGAGEMENT EVENT PARTICIPATION") ve
+  // üstteki etkinlik satırı görselin İÇİNDE — üstlerine artık bir şey yazılmıyor (önceki şablonda
+  // yazdığımız kutular arka planla ton farkı yaratıyordu).
+  const BOARD_WIDTH = 984;
+  const BOARD_HEIGHT = 1599;
 
   // Her dilim sütununun isim alanı (çerçevenin içi) ve başlık yazısı alanı (iki defne dalının arası).
-  // (Alt sınır y≈1124: daha aşağısı sol alttaki maskota ve sağ alttaki kristallere biniyor.)
+  // (Alt sınır y≈1245: daha aşağısı sol alttaki tilkiye ve sütun kenarlarındaki yapraklara biniyor.)
   const COLUMNS = [
-    { body: { x: 42, y: 314, w: 204, h: 810 }, head: { x: 76, y: 244, w: 138, h: 54 }, color: "#FFD15C" },
-    { body: { x: 268, y: 314, w: 196, h: 810 }, head: { x: 302, y: 244, w: 136, h: 54 }, color: "#5CF2A6" },
-    { body: { x: 486, y: 314, w: 196, h: 810 }, head: { x: 518, y: 244, w: 136, h: 54 }, color: "#FFC94D" },
-    { body: { x: 702, y: 314, w: 192, h: 810 }, head: { x: 734, y: 244, w: 132, h: 54 }, color: "#D9B8FF" },
-    { body: { x: 918, y: 314, w: 172, h: 810 }, head: { x: 946, y: 244, w: 128, h: 54 }, color: "#FFB3B3" }
+    { body: { x: 44, y: 362, w: 178, h: 883 }, head: { x: 64, y: 302, w: 134, h: 50 }, color: "#FFD15C", headBg: "#1c1207" },
+    { body: { x: 247, y: 362, w: 166, h: 883 }, head: { x: 268, y: 302, w: 122, h: 50 }, color: "#5CF2A6", headBg: "#052419" },
+    { body: { x: 437, y: 362, w: 155, h: 883 }, head: { x: 452, y: 302, w: 120, h: 50 }, color: "#FFC94D", headBg: "#1c1207" },
+    { body: { x: 614, y: 362, w: 155, h: 883 }, head: { x: 637, y: 302, w: 111, h: 50 }, color: "#D9B8FF", headBg: "#170a3f" },
+    { body: { x: 793, y: 362, w: 160, h: 883 }, head: { x: 812, y: 302, w: 121, h: 50 }, color: "#FFB3B3", headBg: "#350505" }
   ];
-
-  // İki satır: tek satırda şerit, başlık arması altındaki defne dallarının üstüne taşıyordu.
-  // Liderliğin istediği metin ve boyut (daha büyük, kısa adlarla): küçük ve içeride kalıyordu.
-  const EVENTS_LINES = ["GVG • KoD • SVS • King of Desert", "Sandstorm • Stellar Pursuit"];
+  // Görselde çizili sütun başlıkları — eşikler bunlarla aynıysa üstlerine yazılmaz.
+  const BAKED_HEAD_LABELS = ["100%", "70%+", "50%+", "30%+", "<30%"];
 
   // En alttaki ikonlu etkinlik şeridi arka plana çizili ve 4 etkinlikle dolu — Stellar
   // Pursuit'i eklemek için şerit koddan YENİDEN çizilir: mevcut 4 ikon arka plan
@@ -42,16 +43,16 @@
   // ikonu SVG olarak çizilir (bkz. METEOR_SVG).
   // Arka plandaki orijinal şeridin lacivert gövdesiyle aynı yer/renk (görselden ölçüldü, ~#021b56) —
   // kesilen ikonların arka planı yeni şeritle birebir kaynaşsın, etraflarında kutu görünmesin.
-  const BOTTOM_STRIP = { x: 150, y: 1271, w: 860, h: 47 };
+  const BOTTOM_STRIP = { x: 140, y: 1469, w: 698, h: 42 };
   const BOTTOM_EVENTS = [
-    { label: "GVG Participation", icon: { x: 164, y: 1277, w: 44, h: 38 } },
-    { label: "SVS Attendance", icon: { x: 376, y: 1276, w: 38, h: 39 } },
-    { label: "King of Desert Fight", icon: { x: 565, y: 1277, w: 46, h: 35 } },
-    { label: "Sandstorm Vote / Participation", icon: { x: 800, y: 1280, w: 50, h: 32 } },
+    { label: "GVG Participation", icon: { x: 150, y: 1471, w: 42, h: 36 } },
+    { label: "SVS Attendance", icon: { x: 325, y: 1473, w: 38, h: 38 } },
+    { label: "King of Desert Fight", icon: { x: 475, y: 1475, w: 49, h: 33 } },
+    { label: "Sandstorm Vote / Participation", icon: { x: 655, y: 1475, w: 48, h: 31 } },
     { label: "Stellar Pursuit", meteor: true }
   ];
   // Oyundaki Stellar Pursuit ikonuna benzer: altıgen çerçeve içinde, koyu gökyüzünde alevli bir göktaşı.
-  const METEOR_SVG = `<svg viewBox="0 0 40 44" width="38" height="42" xmlns="http://www.w3.org/2000/svg">
+  const METEOR_SVG = `<svg viewBox="0 0 40 44" width="31" height="34" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="ebxSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4f9e"/><stop offset="1" stop-color="#0a1838"/></linearGradient>
       <linearGradient id="ebxTailOuter" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a00" stop-opacity="0"/><stop offset="1" stop-color="#ff5a00" stop-opacity=".55"/></linearGradient>
@@ -142,8 +143,9 @@
     const [t2, t3, t4] = opts.tiers;
     const labels = ["100%", `${t2}%+`, `${t3}%+`, `${t4}%+`, `&lt;${t4}%`];
 
-    const heads = COLUMNS.map((col, i) => `
-      <div class="ebx-head" style="left:${col.head.x}px; top:${col.head.y}px; width:${col.head.w}px; height:${col.head.h}px; --c:${col.color};">
+    // Sadece eşiği görseldekinden farklı olan başlıkların üstüne yazılır (bkz. BAKED_HEAD_LABELS).
+    const heads = COLUMNS.map((col, i) => labels[i] === escapeHtml(BAKED_HEAD_LABELS[i]) ? "" : `
+      <div class="ebx-head" style="left:${col.head.x}px; top:${col.head.y}px; width:${col.head.w}px; height:${col.head.h}px; --c:${col.color}; --hb:${col.headBg};">
         <div class="ebx-head-pct">${labels[i]}</div>
         <div class="ebx-head-sub">Participation</div>
       </div>`).join("");
@@ -166,22 +168,9 @@
       .ebx { position:relative; width:${BOARD_WIDTH}px; height:${BOARD_HEIGHT}px; background:#0b1530 center / 100% 100% no-repeat; overflow:hidden;
              font-family:"EBX Sans","Open Sans",Arial,sans-serif; font-weight:700; color:#fff; text-align:center; }
       .ebx * { box-sizing:border-box; }
-      .ebx-title { position:absolute; left:372px; top:50px; width:400px; height:112px; border-radius:14px;
-             background:radial-gradient(ellipse at 50% 40%, #16348a 0%, #0f2565 60%, #0c1d52 100%);
-             box-shadow:0 0 10px 6px #0f2565; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-      /* Degrade yazı (background-clip:text) ve filter yerine katmanlı text-shadow: panelin html2canvas ile
-         indirdiği görselde de aynı görünsün diye (html2canvas ikisini de desteklemiyor). */
-      .ebx-title-line { font-weight:700; line-height:1; letter-spacing:1px; color:#FFD45E;
-             text-shadow:0 -1px 0 #fff3c4, 1px 0 0 #6b3500, -1px 0 0 #6b3500, 0 1px 0 #6b3500, 0 2px 0 #6b3500, 0 3px 0 #4a2400,
-                         0 5px 8px rgba(0,0,0,.65), 0 0 14px rgba(255,196,70,.45); }
-      .ebx-title-line.l1 { font-size:46px; }
-      .ebx-title-line.l2 { font-size:40px; margin-top:4px; }
-      .ebx-events { position:absolute; left:396px; top:154px; width:352px; height:42px; border-radius:14px; padding-top:2px;
-             background:linear-gradient(180deg, #13307e, #0b1f57); box-shadow:0 0 4px 3px #0d2463;
-             font-size:17px; font-weight:700; line-height:19px; color:#ffffff; white-space:nowrap; letter-spacing:.2px; text-shadow:0 1px 2px rgba(0,0,0,.6); }
       .ebx-head { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:6px;
-             background:#0a0814; box-shadow:0 0 3px 2px #0a0814; } /* tam opak: arka plandaki eski "Participation" yazısı sızmasın */
-      .ebx-head-pct { font-size:29px; font-weight:700; line-height:1; color:var(--c); text-shadow:0 0 8px var(--c), 0 2px 0 #000; }
+             background:var(--hb); box-shadow:0 0 3px 2px var(--hb); } /* tam opak: görseldeki eski eşik yazısı sızmasın */
+      .ebx-head-pct { font-size:27px; font-weight:700; line-height:1; color:var(--c); text-shadow:0 0 8px var(--c), 0 2px 0 #000; }
       .ebx-head-sub { font-size:15px; font-weight:700; line-height:1.15; color:#fff; text-shadow:0 1px 2px #000; margin-top:2px; }
       .ebx-body { position:absolute; padding:6px 8px 0; }
       .ebx-count { height:24px; margin:0 auto 8px; width:fit-content; padding:0 12px; border-radius:12px; font-size:12px; font-weight:700; line-height:24px;
@@ -190,19 +179,22 @@
       .ebx-name { padding:0 4px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
              border-bottom:1px solid rgba(255,255,255,.09); text-shadow:0 1px 2px rgba(0,0,0,.9); }
       .ebx-empty { font-size:20px; color:rgba(255,255,255,.45); margin-top:10px; }
+      /* Renk geçişi, görseldeki orijinal şeritten 2 px aralıkla ölçüldü (üstü parlak mavi kenar, gövde koyu lacivert). */
       .ebx-bottom { position:absolute; left:${BOTTOM_STRIP.x}px; top:${BOTTOM_STRIP.y}px; width:${BOTTOM_STRIP.w}px; height:${BOTTOM_STRIP.h}px;
-             display:flex; align-items:center; justify-content:space-around; padding:0 6px;
-             background:#021b57; box-shadow:0 0 4px 3px #021b57; }
-      .ebx-bottom-item { display:flex; align-items:center; gap:7px; }
-      .ebx-bottom-icon { flex:none; background-image:url('${opts.bgUrl}'); background-repeat:no-repeat; background-size:${BOARD_WIDTH}px ${BOARD_HEIGHT}px; }
-      .ebx-bottom-label { font-size:11px; line-height:1.15; color:#f3f6ff; text-transform:uppercase; letter-spacing:.2px; max-width:108px; text-align:left;
+             display:flex; align-items:center; justify-content:space-around; padding:0 4px;
+             background:linear-gradient(180deg, #1f3a99 0%, #071a80 6%, #03126f 15%, #021070 35%, #030f63 55%, #020b55 75%, #010c50 88%, #04146a 100%);
+             box-shadow:0 0 3px 2px #030f63; }
+      .ebx-bottom-item { display:flex; align-items:center; gap:5px; }
+      /* Kesilen ikonların kenarları yumuşatılır: arka plandaki şeridin renk tonu yerden yere değiştiği için
+         kesik bir dikdörtgen olarak görünmesinler. */
+      .ebx-bottom-icon { flex:none; background-image:url('${opts.bgUrl}'); background-repeat:no-repeat; background-size:${BOARD_WIDTH}px ${BOARD_HEIGHT}px;
+             -webkit-mask-image:radial-gradient(ellipse at center, #000 58%, transparent 100%); mask-image:radial-gradient(ellipse at center, #000 58%, transparent 100%); }
+      .ebx-bottom-label { font-size:9.5px; line-height:1.15; color:#f3f6ff; text-transform:uppercase; letter-spacing:.1px; max-width:86px; text-align:left;
              text-shadow:0 1px 2px rgba(0,0,0,.7); }
       .ebx-period { position:absolute; left:50%; transform:translateX(-50%); bottom:14px; padding:5px 18px; border-radius:16px; white-space:nowrap;
              background:rgba(8,16,48,.88); border:1px solid #e0b64a; color:#ffe6a0; font-size:14px; font-weight:700; box-shadow:0 2px 8px rgba(0,0,0,.6); }
     </style>
     <div class="ebx" style="background-image:url('${opts.bgUrl}');">
-      <div class="ebx-title"><div class="ebx-title-line l1">PARTICIPATION</div><div class="ebx-title-line l2">BOARD</div></div>
-      <div class="ebx-events">${EVENTS_LINES.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>
       ${heads}
       ${bodies}
       <div class="ebx-bottom">${BOTTOM_EVENTS.map((ev) => `<div class="ebx-bottom-item">${ev.meteor
