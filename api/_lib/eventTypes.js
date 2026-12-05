@@ -8,6 +8,6 @@
 // arası gerçek paylaşım yok, bkz. engagementScoring.js'teki NOT).
 // =====================================================================
 
-const EVENT_LABELS = { svs: "SVS", ss: "Sandstorm (SS)", kod: "King of Desert (KoD)", gvg: "GVG", kodgvg: "KoD-GVG", stellar: "Stellar Pursuit" };
+const EVENT_LABELS = { svs: "SVS", ss: "Sandstorm (SS)", kod: "King of Desert - SVS (KOD - SVS)", gvg: "GVG", kodgvg: "KoD-GVG", stellar: "Stellar Pursuit" };
 
 module.exports = { EVENT_LABELS };

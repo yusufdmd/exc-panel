@@ -36,7 +36,7 @@ const COMMANDS = [
         // SS ve GVG kasıtlı olarak yok.
         choices: [
           { name: "SVS", value: "svs" },
-          { name: "KOD - SVS (King of Desert)", value: "kod" },
+          { name: "King of Desert - SVS (KOD - SVS)", value: "kod" },
           { name: "KoD-GVG", value: "kodgvg" },
           // Stellar Pursuit iki oturumlu — oturum ekran görüntüsünde yazmadığı için seçimin
           // kendisi oturumu taşır (bkz. discord-interactions.js -> parseEventChoice).

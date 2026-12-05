@@ -217,7 +217,7 @@ export function renderEngagement() {
           <th class="sticky-col" style="left:105px;" onclick="setEngagementSort('name')">${t("lbMember")}</th>
           <th onclick="setEngagementSort('svsPoints')">SVS</th>
           <th onclick="setEngagementSort('ssPoints')">SS</th>
-          <th onclick="setEngagementSort('kodPoints')">King of Desert</th>
+          <th onclick="setEngagementSort('kodPoints')">King of Desert - SVS (KOD - SVS)</th>
           <th onclick="setEngagementSort('gvgPoints')">GVG</th>
           <th onclick="setEngagementSort('kodGvgPoints')">KOD - GVG</th>
           <th onclick="setEngagementSort('stellarPoints')">Stellar Pursuit</th>
@@ -665,7 +665,7 @@ export function openEngagementReportModal() {
           <th>${t("thEngagementTotal")}</th>
           <th>SVS</th>
           <th>SS</th>
-          <th>King of Desert</th>
+          <th>King of Desert - SVS (KOD - SVS)</th>
           <th>GVG</th>
           <th>KOD - GVG</th>
           <th>Stellar Pursuit</th>

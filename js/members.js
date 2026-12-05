@@ -800,7 +800,7 @@ function buildEventSummaryHtml(member) {
     { key: "svs", store: state.svs, title: "SVS" },
     { key: "gvg", store: state.gvg, title: "GVG" },
     { key: "ss", store: state.ss, title: "SS" },
-    { key: "kod", store: state.kod, title: "King of Desert" },
+    { key: "kod", store: state.kod, title: "King of Desert - SVS (KOD - SVS)" },
     { key: "other", store: state.other, title: t("subOther") }
   ];
   const html = sections.map(({ key, store, title }) => {

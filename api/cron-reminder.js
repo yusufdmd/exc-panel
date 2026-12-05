@@ -39,7 +39,7 @@ const MESSAGES = {
   ss1: "⏰ SS event 1st session (game time 09:00–09:40) has ended. Don't forget to enter the data into the panel!",
   ss2: "⏰ SS event 2nd session (game time 18:00–18:40) has ended. Don't forget to enter the data into the panel!",
   svs: "⏰ SVS event is underway (game time ~15:00). You can start collecting the data and entering it into the panel.",
-  kod: "⏰ KOD - SVS event is underway (game time ~15:00). You can start collecting the data and entering it into the panel.",
+  kod: "⏰ King of Desert - SVS (KOD - SVS) event is underway (game time ~15:00). You can start collecting the data and entering it into the panel.",
   gvg1: "⏰ GVG is about to end (game time 20:00). Start collecting the data before it resets!",
   gvg2: "⏰ GVG is about to end (game time 23:00). Do one last check and enter the data into the panel!",
   kodgvg1: "⏰ KOD - GVG is about to end (game time 20:00). Start collecting the data before it resets!",

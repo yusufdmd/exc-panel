@@ -15,7 +15,7 @@ import { entryToDbPayload, mapEntry } from "./events.js";
 import { state, t, escapeHtml, showToast, registerRenderer, renderAll, isExempt } from "./ui.js";
 import { supabase } from "./supabase.js";
 
-const EVENT_LABELS = { svs: "SVS", ss: "Sandstorm (SS)", kod: "King of Desert (KoD)", gvg: "GVG", kodgvg: "KoD-GVG", stellar: "Stellar Pursuit" };
+const EVENT_LABELS = { svs: "SVS", ss: "Sandstorm (SS)", kod: "King of Desert - SVS (KOD - SVS)", gvg: "GVG", kodgvg: "KoD-GVG", stellar: "Stellar Pursuit" };
 // Discord'dan kendi kendine bildirim SADECE bu 3 etkinlik için var (kullanıcı
 // talebi, bkz. api/discord-register-commands.js'teki komut seçenekleri) -
 // "Bu Hafta Eksik Olanlar" listesi de aynı 3'le sınırlı, aksi halde SS/GVG

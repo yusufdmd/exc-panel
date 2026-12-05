@@ -54,7 +54,7 @@ export function eventTypeLabel(type) {
   if (type === "gvg") return "GVG";
   if (type === "svs") return "SVS";
   if (type === "ss") return "SS";
-  if (type === "kod") return "King of Desert";
+  if (type === "kod") return "King of Desert - SVS (KOD - SVS)";
   if (type === "kodgvg") return "KOD - GVG";
   if (type === "stellar") return "Stellar Pursuit";
   return t("subOther");

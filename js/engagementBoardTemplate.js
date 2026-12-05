@@ -33,7 +33,7 @@
   ];
 
   // İki satır: tek satırda şerit, başlık arması altındaki defne dallarının üstüne taşıyordu.
-  const EVENTS_LINES = ["GVG • KoD-GVG • SVS • King of Desert", "Sandstorm • Stellar Pursuit"];
+  const EVENTS_LINES = ["GVG • KoD-GVG • SVS • Sandstorm", "King of Desert - SVS (KOD - SVS) • Stellar Pursuit"];
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
