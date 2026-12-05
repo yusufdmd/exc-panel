@@ -35,6 +35,44 @@
   // İki satır: tek satırda şerit, başlık arması altındaki defne dallarının üstüne taşıyordu.
   const EVENTS_LINES = ["GVG • KoD-GVG • SVS • Sandstorm", "King of Desert - SVS (KOD - SVS) • Stellar Pursuit"];
 
+  // En alttaki ikonlu etkinlik şeridi arka plana çizili ve 4 etkinlikle dolu — Stellar
+  // Pursuit'i eklemek için şerit koddan YENİDEN çizilir: mevcut 4 ikon arka plan
+  // görselinin kendisinden kesilerek kullanılır (icon: görseldeki x/y/w/h), göktaşı
+  // ikonu SVG olarak çizilir (bkz. METEOR_SVG).
+  // Arka plandaki orijinal şeridin lacivert gövdesiyle aynı yer/renk (görselden ölçüldü, ~#021b56) —
+  // kesilen ikonların arka planı yeni şeritle birebir kaynaşsın, etraflarında kutu görünmesin.
+  const BOTTOM_STRIP = { x: 150, y: 1271, w: 860, h: 47 };
+  const BOTTOM_EVENTS = [
+    { label: "GVG Participation", icon: { x: 164, y: 1277, w: 44, h: 38 } },
+    { label: "SVS Attendance", icon: { x: 376, y: 1276, w: 38, h: 39 } },
+    { label: "King of Desert Fight", icon: { x: 565, y: 1277, w: 46, h: 35 } },
+    { label: "Sandstorm Vote / Participation", icon: { x: 800, y: 1280, w: 50, h: 32 } },
+    { label: "Stellar Pursuit", meteor: true }
+  ];
+  // Oyundaki Stellar Pursuit ikonuna benzer: altıgen çerçeve içinde, koyu gökyüzünde alevli bir göktaşı.
+  const METEOR_SVG = `<svg viewBox="0 0 40 44" width="38" height="42" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="ebxSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4f9e"/><stop offset="1" stop-color="#0a1838"/></linearGradient>
+      <linearGradient id="ebxTailOuter" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a00" stop-opacity="0"/><stop offset="1" stop-color="#ff5a00" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="ebxTailMid" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a1f" stop-opacity="0"/><stop offset="1" stop-color="#ffa52e" stop-opacity=".9"/></linearGradient>
+      <linearGradient id="ebxTailInner" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8" stop-opacity="0"/><stop offset="1" stop-color="#fff4c4"/></linearGradient>
+      <radialGradient id="ebxHead" cx=".45" cy=".45" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#ffe680"/><stop offset=".7" stop-color="#ff8a1f"/><stop offset="1" stop-color="#d4420c"/></radialGradient>
+      <radialGradient id="ebxGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffb347" stop-opacity=".75"/><stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient>
+      <clipPath id="ebxHex"><path d="M20 2 L37 11.5 V32.5 L20 42 L3 32.5 V11.5 Z"/></clipPath>
+    </defs>
+    <path d="M20 2 L37 11.5 V32.5 L20 42 L3 32.5 V11.5 Z" fill="url(#ebxSky)"/>
+    <g clip-path="url(#ebxHex)">
+      <circle cx="8" cy="12" r=".8" fill="#dbe8ff"/><circle cx="31" cy="35" r=".7" fill="#dbe8ff"/><circle cx="11" cy="37" r=".6" fill="#dbe8ff"/><circle cx="25" cy="6" r=".5" fill="#dbe8ff"/>
+      <path d="M9.4 24.4 L27.9 0.9 L42.1 15.1 L18.6 33.6 Z" fill="url(#ebxTailOuter)"/>
+      <path d="M11.2 26.2 L30.8 3.8 L39.2 12.2 L16.8 31.8 Z" fill="url(#ebxTailMid)"/>
+      <path d="M12.2 27.2 L32.9 5.9 L37.1 10.1 L15.8 30.8 Z" fill="url(#ebxTailInner)"/>
+      <circle cx="31" cy="9" r=".9" fill="#ffcf6b"/><circle cx="35" cy="14" r=".7" fill="#ff9a3c"/><circle cx="27" cy="5" r=".6" fill="#ffcf6b"/>
+      <circle cx="14" cy="29" r="12" fill="url(#ebxGlow)"/>
+      <circle cx="14" cy="29" r="7" fill="url(#ebxHead)"/>
+    </g>
+    <path d="M20 2 L37 11.5 V32.5 L20 42 L3 32.5 V11.5 Z" fill="none" stroke="#e3ecff" stroke-width="1.6"/>
+  </svg>`;
+
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
@@ -151,6 +189,13 @@
       .ebx-name { padding:0 4px; font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
              border-bottom:1px solid rgba(255,255,255,.09); text-shadow:0 1px 2px rgba(0,0,0,.9); }
       .ebx-empty { font-size:20px; color:rgba(255,255,255,.45); margin-top:10px; }
+      .ebx-bottom { position:absolute; left:${BOTTOM_STRIP.x}px; top:${BOTTOM_STRIP.y}px; width:${BOTTOM_STRIP.w}px; height:${BOTTOM_STRIP.h}px;
+             display:flex; align-items:center; justify-content:space-around; padding:0 6px;
+             background:#021b57; box-shadow:0 0 4px 3px #021b57; }
+      .ebx-bottom-item { display:flex; align-items:center; gap:7px; }
+      .ebx-bottom-icon { flex:none; background-image:url('${opts.bgUrl}'); background-repeat:no-repeat; background-size:${BOARD_WIDTH}px ${BOARD_HEIGHT}px; }
+      .ebx-bottom-label { font-size:11px; line-height:1.15; color:#f3f6ff; text-transform:uppercase; letter-spacing:.2px; max-width:108px; text-align:left;
+             text-shadow:0 1px 2px rgba(0,0,0,.7); }
       .ebx-period { position:absolute; left:50%; transform:translateX(-50%); bottom:14px; padding:5px 18px; border-radius:16px; white-space:nowrap;
              background:rgba(8,16,48,.88); border:1px solid #e0b64a; color:#ffe6a0; font-size:14px; font-weight:700; box-shadow:0 2px 8px rgba(0,0,0,.6); }
     </style>
@@ -159,6 +204,10 @@
       <div class="ebx-events">${EVENTS_LINES.map((line) => `<div>${escapeHtml(line)}</div>`).join("")}</div>
       ${heads}
       ${bodies}
+      <div class="ebx-bottom">${BOTTOM_EVENTS.map((ev) => `<div class="ebx-bottom-item">${ev.meteor
+        ? METEOR_SVG
+        : `<div class="ebx-bottom-icon" style="width:${ev.icon.w}px; height:${ev.icon.h}px; background-position:-${ev.icon.x}px -${ev.icon.y}px;"></div>`
+      }<div class="ebx-bottom-label">${escapeHtml(ev.label)}</div></div>`).join("")}</div>
       ${opts.periodLine ? `<div class="ebx-period">${escapeHtml(opts.periodLine)}</div>` : ""}
     </div>`;
   }
