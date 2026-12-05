@@ -38,6 +38,7 @@ const SENSITIVE_TABLES = [
   "kod_weeks", "kod_records",
   "kodgvg_weeks", "kodgvg_records",
   "stellar_weeks", "stellar_records",
+  "league_weeks", "league_records",
   "engagement_periods",
   "migration_periods", "migration_prospects", "migration_leads",
   "name_suggestions", "settings", "users", "activity_logs", "member_discord_ids",

@@ -273,6 +273,7 @@
       <div class="subtab" data-sub="kodgvg" onclick="switchSub('kodgvg')">KOD - GVG</div>
       <div class="subtab" data-sub="stellar" onclick="switchSub('stellar')">Stellar Pursuit</div>
       <div class="subtab" data-sub="ss" onclick="switchSub('ss')">SS</div>
+      <div class="subtab" data-sub="league" onclick="switchSub('league')">Rift League</div>
       <div class="subtab" data-sub="kod" onclick="switchSub('kod')">King of Desert - SVS (KOD - SVS)</div>
       <div class="subtab" data-sub="other" onclick="switchSub('other')" id="t_subOther">Diğer</div>
       <div class="subtab" data-sub="engagement" onclick="switchSub('engagement')" id="t_subEngagement">🏆 Katılım Yarışması</div>
@@ -341,6 +342,23 @@
       <p class="footnote-note" id="t_stellarNote">İki oturumdan birine katılmak yeterli; ikisine de katılan da Katılım Yarışması'nda haftada 1 puan alır.</p>
       <div class="table-wrap"><table id="tbl-stellar"><thead></thead><tbody></tbody></table></div>
       <div class="empty-state" id="empty-stellar" style="display:none;"><h3 id="t_emptyWeeksTitle7">Henüz hafta yok</h3><p id="t_emptyWeeksDesc7">"+ Hafta Ekle" ile ilk haftayı oluştur.</p></div>
+    </div>
+
+    <!-- RIFT LEAGUE (Yarık Savaş Alanı Ligi) — her sütun bir oturum, bkz. js/league.js -->
+    <div class="subpanel" id="sub-league">
+      <div class="event-toolbar">
+        <div class="legend">
+          <span><i class="sw" style="background:var(--success-ink)"></i><span id="t_leagueLegendJoined">200.000 ve üzeri (katıldı)</span></span>
+          <span><i class="sw" style="background:var(--danger-ink)"></i><span id="t_leagueLegendNotJoined">200.000 altı / girmedi (katılmadı)</span></span>
+          <span><i class="sw" style="background:var(--text-dim)"></i><span id="t_leagueLegendNeutral">Listede değil / henüz oynanmadı / elendik</span></span>
+        </div>
+        <button class="btn-ghost" onclick="openOverallReportModal('league')" id="t_overallReport_league">📊 Genel Rapor</button>
+        <button class="btn-ghost admin-only" onclick="exportEventTable('league')" id="t_export_league">⬇️ Dışa Aktar</button>
+        <button class="btn-primary admin-only" onclick="openWeekModal('league')" id="t_leagueAddSeason">+ Sezon Ekle</button>
+      </div>
+      <p class="footnote-note" id="t_leagueNoteText"></p>
+      <div class="table-wrap"><table id="tbl-league"><thead></thead><tbody></tbody></table></div>
+      <div class="empty-state" id="empty-league" style="display:none;"><h3 id="t_leagueEmptyTitle">Henüz sezon yok</h3><p id="t_leagueEmptyDesc"></p></div>
     </div>
 
     <!-- SS -->
@@ -880,6 +898,10 @@
     <input type="hidden" id="weekEditId">
     <div class="field"><label id="t_lblWeekLabel">Hafta Etiketi</label><input id="wkLabel" placeholder="Hafta 1"></div>
     <div class="field"><label id="t_lblWeekDate">Tarih</label><input id="wkDate" type="date"></div>
+    <div class="field" id="wkLeagueStatusRow" style="display:none;"><label id="t_lblLeagueStatus">Durum</label>
+      <select id="wkLeagueStatus"><option value="planned">Planlandı</option><option value="played">Oynandı</option><option value="skipped">Oynanmadı</option></select>
+    </div>
+    <p class="footnote-note" id="wkLeagueHint" style="display:none;"></p>
     <div class="modal-actions">
       <button class="btn-ghost" onclick="closeWeekModal()" id="t_cancel2">Vazgeç</button>
       <button class="btn-primary" onclick="saveWeek()" id="t_save2">Kaydet</button>

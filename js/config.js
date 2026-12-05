@@ -63,7 +63,28 @@ export function campLevelSortValue(value) {
 // ---------------------------------------------------------------------
 // Etkinlik türleri — her biri {type}_weeks / {type}_records tablosuna karşılık gelir.
 // ---------------------------------------------------------------------
-export const EVENT_TYPES = ["gvg", "svs", "ss", "kod", "kodgvg", "stellar", "other"];
+export const EVENT_TYPES = ["gvg", "svs", "ss", "kod", "kodgvg", "stellar", "league", "other"];
+
+// ---------------------------------------------------------------------
+// Rift League (Yarık Savaş Alanı Ligi) — bkz. sql/add_rift_league.sql.
+// Bir oturumda bu puana (dahil) ulaşan listedeki üye "katıldı" sayılır ve
+// Katılım Yarışması'nda o oturum için 1 puan alır; altı "katılmadı".
+// LEAGUE_SCHEDULE: sezon açılış (kayıt başlangıç) gününden itibaren her
+// oturumun kaç gün sonra oynandığı — 1. sezonun oyun içi programından
+// (23 Kas açılış -> 3/6/10/13/17 Ara ön eleme, 22/24/27 Ara eleme) çıkarıldı.
+// Bir sezonda en fazla bu kadar (8) oturum olabilir.
+// ---------------------------------------------------------------------
+export const LEAGUE_MIN_POINTS = 200000;
+export const LEAGUE_SCHEDULE = [
+  { offset: 10, stage: "pre", round: 1 },
+  { offset: 13, stage: "pre", round: 2 },
+  { offset: 17, stage: "pre", round: 3 },
+  { offset: 20, stage: "pre", round: 4 },
+  { offset: 24, stage: "pre", round: 5 },
+  { offset: 29, stage: "elim", round: 1 },
+  { offset: 31, stage: "elim", round: 2 },
+  { offset: 34, stage: "final", round: 1 }
+];
 
 // ---------------------------------------------------------------------
 // Göç sekmesi — bize katılmak isteyen adayların değer skalası (en

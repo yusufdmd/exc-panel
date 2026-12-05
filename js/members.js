@@ -689,6 +689,7 @@ export async function deleteMember(id) {
       kod: state.kod.entries.filter((e) => e.memberId === id),
       kodgvg: state.kodgvg.entries.filter((e) => e.memberId === id),
       stellar: state.stellar.entries.filter((e) => e.memberId === id),
+      league: state.league.entries.filter((e) => e.memberId === id),
       other: state.other.entries.filter((e) => e.memberId === id)
     }
   } : null;
@@ -701,6 +702,7 @@ export async function deleteMember(id) {
     state.kod.entries = state.kod.entries.filter((e) => e.memberId !== id);
     state.kodgvg.entries = state.kodgvg.entries.filter((e) => e.memberId !== id);
     state.stellar.entries = state.stellar.entries.filter((e) => e.memberId !== id);
+    state.league.entries = state.league.entries.filter((e) => e.memberId !== id);
     state.other.entries = state.other.entries.filter((e) => e.memberId !== id);
     await logActivity("deleted", "member", id, { name: (target && target.name) || "İsimsiz", snapshot }, state.currentAdminUsername);
     renderAll();

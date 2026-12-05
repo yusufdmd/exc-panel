@@ -40,7 +40,7 @@ function buildResponseSchema(type) {
   let itemProps;
   // Stellar Pursuit de GVG gibi "üye + puan" okur; puanın hangi oturuma ait olduğunu
   // çağıran taraf (admin seçimi / oyuncunun bildirimi) belirler, ekran görüntüsünde yazmıyor.
-  if (type === "gvg" || type === "kodgvg" || type === "stellar") {
+  if (type === "gvg" || type === "kodgvg" || type === "stellar" || type === "league") {
     itemProps = {
       memberId: memberIdField,
       points: { type: "NUMBER", description: "Ekran görüntüsünde bu üye için görünen puan/skor." }

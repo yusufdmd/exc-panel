@@ -81,7 +81,7 @@ module.exports = async (req, res) => {
     }
 
     const { type, roster, images } = req.body || {};
-    const validTypes = ["gvg", "svs", "ss", "kod", "kodgvg", "stellar", "other", "power", "ss_applied", "teamPower"];
+    const validTypes = ["gvg", "svs", "ss", "kod", "kodgvg", "stellar", "league", "other", "power", "ss_applied", "teamPower"];
     if (!validTypes.includes(type)) {
       res.status(400).json({ error: "Geçersiz etkinlik türü." });
       return;

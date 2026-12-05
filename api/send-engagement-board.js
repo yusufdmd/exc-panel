@@ -61,18 +61,19 @@ function mapMember(row) {
   return { id: row.id, name: row.name, rank: row.rank, isOld: !!row.is_old, isMigrated: !!row.is_migrated, joinedAt: row.joined_at, userChangedAt: row.user_changed_at || null };
 }
 function mapWeek(row) {
-  return { id: row.id, date: row.week_date || "" };
+  return { id: row.id, date: row.week_date || "", status: row.status }; // status: sadece league_weeks'te var
 }
 function mapEntry(type, row) {
   if (type === "gvg" || type === "kodgvg") return { memberId: row.member_id, weekId: row.week_id, points: row.points };
   if (type === "stellar") return { memberId: row.member_id, weekId: row.week_id, points1: row.points_1, points2: row.points_2 };
+  if (type === "league") return { memberId: row.member_id, weekId: row.week_id, inRoster: !!row.in_roster, points: row.points };
   if (type === "ss") return { memberId: row.member_id, weekId: row.week_id, group: row.group_name, attended: row.attended, appliedSlot1: !!row.applied_slot_1, appliedSlot2: !!row.applied_slot_2, appliedSlot3: !!row.applied_slot_3 };
   return { memberId: row.member_id, weekId: row.week_id, status: row.status }; // kod/svs
 }
 
 async function loadEventStore(type) {
   const [weeks, records] = await Promise.all([
-    sbFetchAll(`${type}_weeks?select=id,week_date`),
+    sbFetchAll(`${type}_weeks?select=${type === "league" ? "id,week_date,status" : "id,week_date"}`),
     sbFetchAll(`${type}_records?select=*`)
   ]);
   return { weeks: weeks.map(mapWeek), entries: records.map((r) => mapEntry(type, r)) };
@@ -131,8 +132,8 @@ module.exports = async (req, res) => {
       return;
     }
 
-    const [svs, gvg, ss, kod, kodgvg, stellar] = await Promise.all([
-      loadEventStore("svs"), loadEventStore("gvg"), loadEventStore("ss"), loadEventStore("kod"), loadEventStore("kodgvg"), loadEventStore("stellar")
+    const [svs, gvg, ss, kod, kodgvg, stellar, league] = await Promise.all([
+      loadEventStore("svs"), loadEventStore("gvg"), loadEventStore("ss"), loadEventStore("kod"), loadEventStore("kodgvg"), loadEventStore("stellar"), loadEventStore("league")
     ]);
     const members = membersRaw.map(mapMember);
     const tiers = (tiersSetting[0] && Array.isArray(tiersSetting[0].value) && tiersSetting[0].value.length === 3)
@@ -140,7 +141,7 @@ module.exports = async (req, res) => {
       : [70, 50, 30];
 
     const periodApp = { startDate: period.start_date, endDate: period.end_date || null, results: period.results || null };
-    const buckets = buildEngagementBuckets(periodApp, members, { svs, gvg, ss, kod, kodgvg, stellar }, tiers);
+    const buckets = buildEngagementBuckets(periodApp, members, { svs, gvg, ss, kod, kodgvg, stellar, league }, tiers);
 
     const html = boardTemplate.buildEngagementBoardDocument({
       bgUrl: dataUri("images/engagement-board-bg.jpg", "image/jpeg"),

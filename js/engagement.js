@@ -32,7 +32,7 @@
 import { createEngagementPeriod as dbCreateEngagementPeriod, closeEngagementPeriod as dbCloseEngagementPeriod, deleteEngagementPeriod as dbDeleteEngagementPeriod, restoreEngagementPeriod as dbRestoreEngagementPeriod, getEngagementPeriods, setSetting as dbSetSetting, logActivity } from "./database.js";
 import { state, t, escapeHtml, rankClass, rowNumHtml, isExempt, showToast, todayStr, formatRatio, RANK_ORDER, registerRenderer } from "./ui.js";
 import { activeMembers } from "./members.js";
-import { GVG_THRESHOLDS } from "./config.js";
+import { GVG_THRESHOLDS, LEAGUE_MIN_POINTS } from "./config.js";
 import { supabase } from "./supabase.js";
 
 // Kategori başına "puan sayılır mı" kuralları — hem özet tablo hem de
@@ -51,6 +51,14 @@ const isStellarPoint = (e) => !!e && ((Number(e.points1) || 0) > 0 || (Number(e.
  */
 const isSsPoint = (e) => !!e && !!e.group && !!e.attended;
 const isSsApplicable = (e) => !!e && !!e.group;
+/**
+ * Rift League: OTURUM başına değerlendirilir (her oynanan oturum ayrı 1 puan). Sadece
+ * katılımcı listesindeki üyeler için sayılır (listede değilse hesaba hiç girmez, SS gibi);
+ * listedeyse puanı LEAGUE_MIN_POINTS (200.000) ve üzeri -> 1/1, altı (sırası gelmeyen
+ * dahil) -> 0/1. Sadece "oynandı" durumundaki oturumlar sayılır (bkz. leagueCountedWeeks).
+ */
+const isLeaguePoint = (e) => !!e && !!e.inRoster && (Number(e.points) || 0) >= LEAGUE_MIN_POINTS;
+const isLeagueApplicable = (e) => !!e && !!e.inRoster;
 
 /** Supabase dönem satırını uygulama şekline çevirir. */
 export function mapEngagementPeriod(row) {
@@ -78,6 +86,11 @@ function periodWeeks(store, period) {
   return store.weeks.filter((w) => w.date && w.date >= period.startDate && (!period.endDate || w.date <= period.endDate));
 }
 
+/** Lig oturumlarından dönem içinde kalan ve OYNANMIŞ olanlar — planlanan (henüz oynanmamış) ve elendiğimiz için oynanmayan oturumlar sayılmaz. */
+function leagueCountedWeeks(period) {
+  return periodWeeks(state.league, period).filter((w) => w.status === "played");
+}
+
 /**
  * Verilen haftalar içinde, üyenin muaf olmadığı hafta sayısı (payda) ve `isPoint` şartını sağladığı hafta sayısı (pay).
  * `isApplicable` verilirse, kaydı bu şartı sağlamayan haftalar da (SS'de listeye alınmamak gibi) paydaya hiç eklenmez.
@@ -102,6 +115,7 @@ function computeEngagementRow(member, period) {
   const gvg = categoryStat(state.gvg, member, periodWeeks(state.gvg, period), isGvgPoint);
   const kodgvg = categoryStat(state.kodgvg, member, periodWeeks(state.kodgvg, period), isKodGvgPoint);
   const stellar = categoryStat(state.stellar, member, periodWeeks(state.stellar, period), isStellarPoint);
+  const league = categoryStat(state.league, member, leagueCountedWeeks(period), isLeaguePoint, isLeagueApplicable);
   return {
     // Sadece görüntüleme/eşleştirme için gereken küçük bir anlık görüntü —
     // dönem kapanıp dondurulduğunda bu haliyle kalıcı olarak saklanır,
@@ -113,8 +127,9 @@ function computeEngagementRow(member, period) {
     gvgPoints: gvg.attended, gvgApplicable: gvg.applicable,
     kodGvgPoints: kodgvg.attended, kodGvgApplicable: kodgvg.applicable,
     stellarPoints: stellar.attended, stellarApplicable: stellar.applicable,
-    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended + stellar.attended,
-    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable + stellar.applicable
+    leaguePoints: league.attended, leagueApplicable: league.applicable,
+    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended + stellar.attended + league.attended,
+    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable + stellar.applicable + league.applicable
   };
 }
 
@@ -126,7 +141,8 @@ function getRowsForPeriod(period) {
 }
 
 function hasAnyPeriodWeek(period) {
-  return [state.svs, state.ss, state.kod, state.gvg, state.kodgvg, state.stellar].some((store) => periodWeeks(store, period).length > 0);
+  return [state.svs, state.ss, state.kod, state.gvg, state.kodgvg, state.stellar].some((store) => periodWeeks(store, period).length > 0)
+    || leagueCountedWeeks(period).length > 0;
 }
 
 function periodOptionLabel(period) {
@@ -221,6 +237,7 @@ export function renderEngagement() {
           <th onclick="setEngagementSort('gvgPoints')">GVG</th>
           <th onclick="setEngagementSort('kodGvgPoints')">KOD - GVG</th>
           <th onclick="setEngagementSort('stellarPoints')">Stellar Pursuit</th>
+          <th onclick="setEngagementSort('leaguePoints')">Rift League</th>
           <th onclick="setEngagementSort('total')">${t("thEngagementTotal")}</th>
         </tr>
       </thead>
@@ -235,6 +252,7 @@ export function renderEngagement() {
             <td class="num-cell">${formatRatio(row.gvgPoints, row.gvgApplicable)}</td>
             <td class="num-cell">${formatRatio(row.kodGvgPoints, row.kodGvgApplicable)}</td>
             <td class="num-cell">${formatRatio(row.stellarPoints, row.stellarApplicable)}</td>
+            <td class="num-cell">${formatRatio(row.leaguePoints || 0, row.leagueApplicable || 0)}</td>
             <td class="num-cell" style="color:var(--cyan-ink); font-weight:700;">${formatRatio(row.total, row.totalApplicable)}</td>
           </tr>
         `).join("")}
@@ -655,6 +673,7 @@ export function openEngagementReportModal() {
   const gvgWeeks = periodWeeks(state.gvg, period);
   const kodGvgWeeks = periodWeeks(state.kodgvg, period);
   const stellarWeeks = periodWeeks(state.stellar, period);
+  const leagueWeeks = leagueCountedWeeks(period);
 
   document.getElementById("overallReportBody").innerHTML = `
     <table>
@@ -669,6 +688,7 @@ export function openEngagementReportModal() {
           <th>GVG</th>
           <th>KOD - GVG</th>
           <th>Stellar Pursuit</th>
+          <th>Rift League</th>
         </tr>
       </thead>
       <tbody>
@@ -683,6 +703,7 @@ export function openEngagementReportModal() {
             <td>${periodWeekChips(state.gvg, row.member, gvgWeeks, isGvgPoint)}</td>
             <td>${periodWeekChips(state.kodgvg, row.member, kodGvgWeeks, isKodGvgPoint)}</td>
             <td>${periodWeekChips(state.stellar, row.member, stellarWeeks, isStellarPoint)}</td>
+            <td>${periodWeekChips(state.league, row.member, leagueWeeks, isLeaguePoint, isLeagueApplicable)}</td>
           </tr>
         `).join("")}
       </tbody>

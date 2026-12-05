@@ -30,6 +30,11 @@ const isStellarPoint = (e) => !!e && ((Number(e.points1) || 0) > 0 || (Number(e.
 // (katıldı 1/1, katılmadı 0/1); listede olmayanlar için hafta hesaba hiç girmez.
 const isSsPoint = (e) => !!e && !!e.group && !!e.attended;
 const isSsApplicable = (e) => !!e && !!e.group;
+// Rift League: oturum başına 1 puan, sadece katılımcı listesindekiler için, 200.000 ve üzeri
+// katıldı sayılır; sadece "oynandı" durumundaki oturumlar (bkz. js/engagement.js -> isLeaguePoint).
+const LEAGUE_MIN_POINTS = 200000; // bkz. js/config.js -> LEAGUE_MIN_POINTS
+const isLeaguePoint = (e) => !!e && !!e.inRoster && (Number(e.points) || 0) >= LEAGUE_MIN_POINTS;
+const isLeagueApplicable = (e) => !!e && !!e.inRoster;
 
 function isExempt(member, week) {
   if (!week || !week.date || !member) return false;
@@ -60,7 +65,7 @@ function categoryStat(entries, member, weeks, isPoint, isApplicable) {
   return { attended, applicable };
 }
 
-/** `stores` = { svs: {weeks, entries}, ss: {...}, kod: {...}, gvg: {...}, kodgvg: {...}, stellar: {...} } (bkz. mapEventStore). */
+/** `stores` = { svs: {weeks, entries}, ss: {...}, kod: {...}, gvg: {...}, kodgvg: {...}, stellar: {...}, league: {...} } (bkz. mapEventStore). */
 function computeEngagementRow(member, period, stores) {
   const svs = categoryStat(stores.svs.entries, member, periodWeeks(stores.svs.weeks, period), isSvsPoint);
   const ss = categoryStat(stores.ss.entries, member, periodWeeks(stores.ss.weeks, period), isSsPoint, isSsApplicable);
@@ -68,10 +73,12 @@ function computeEngagementRow(member, period, stores) {
   const gvg = categoryStat(stores.gvg.entries, member, periodWeeks(stores.gvg.weeks, period), isGvgPoint);
   const kodgvg = categoryStat(stores.kodgvg.entries, member, periodWeeks(stores.kodgvg.weeks, period), isKodGvgPoint);
   const stellar = categoryStat(stores.stellar.entries, member, periodWeeks(stores.stellar.weeks, period), isStellarPoint);
+  const leagueWeeks = periodWeeks(stores.league.weeks, period).filter((w) => w.status === "played");
+  const league = categoryStat(stores.league.entries, member, leagueWeeks, isLeaguePoint, isLeagueApplicable);
   return {
     member: { id: member.id, name: member.name, rank: member.rank },
-    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended + stellar.attended,
-    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable + stellar.applicable
+    total: svs.attended + ss.attended + kod.attended + gvg.attended + kodgvg.attended + stellar.attended + league.attended,
+    totalApplicable: svs.applicable + ss.applicable + kod.applicable + gvg.applicable + kodgvg.applicable + stellar.applicable + league.applicable
   };
 }
 

@@ -18,21 +18,43 @@ import { createWeek as dbCreateWeek, updateWeek as dbUpdateWeek, deleteWeek as d
 import { supabase } from "./supabase.js";
 import {
   state, t, showToast, escapeHtml, rankClass, statusOf, gvgColorClass, formatPower, formatRatio, renderAll,
-  cellInfoHtml, svsOtherCellInfo, ssCellInfo, gvgCellInfo, stellarCellInfo, isExempt, isDigitsOnly,
+  cellInfoHtml, svsOtherCellInfo, ssCellInfo, gvgCellInfo, stellarCellInfo, leagueCellInfo, leagueStageLabel, isExempt, isDigitsOnly,
   ratioStatus, ratioSs, sumGvgPoints, RANK_ORDER, todayStr
 } from "./ui.js";
 import { filteredSortedMembers } from "./members.js";
 import { openExportModal } from "./exportCsv.js";
+import { LEAGUE_MIN_POINTS, LEAGUE_SCHEDULE } from "./config.js";
 
 /** Supabase hafta satırını uygulama şekline çevirir. */
 export function mapWeek(row) {
-  return { id: row.id, label: row.label, date: row.week_date || "" };
+  const week = { id: row.id, label: row.label, date: row.week_date || "" };
+  // Rift League oturumları (bkz. sql/add_rift_league.sql) sezon/aşama/durum bilgisi de taşır.
+  if (row.stage !== undefined) {
+    week.season = row.season || "";
+    week.stage = row.stage;
+    week.round = Number(row.round) || 1;
+    week.status = row.status || "planned";
+  }
+  return week;
+}
+
+/** mapWeek'in tersi — bir haftayı/oturumu (geri yükleme için) veritabanı şekline çevirir. */
+export function weekToDbPayload(type, week) {
+  const payload = { label: week.label, week_date: week.date || null };
+  if (type === "league") {
+    payload.season = week.season || null;
+    payload.stage = week.stage || "pre";
+    payload.round = Number(week.round) || 1;
+    payload.status = week.status || "planned";
+  }
+  return payload;
 }
 
 /** Supabase kayıt satırını, türüne göre uygulama şekline çevirir. */
 export function mapEntry(type, row) {
   if (type === "gvg" || type === "kodgvg") return { id: row.id, memberId: row.member_id, weekId: row.week_id, points: row.points };
   if (type === "stellar") return { id: row.id, memberId: row.member_id, weekId: row.week_id, points1: row.points_1, points2: row.points_2 };
+  if (type === "league") return { id: row.id, memberId: row.member_id, weekId: row.week_id, inRoster: !!row.in_roster, points: row.points };
   if (type === "ss") return { id: row.id, memberId: row.member_id, weekId: row.week_id, group: row.group_name, attended: row.attended, excused: row.excused, appliedSlot1: !!row.applied_slot_1, appliedSlot2: !!row.applied_slot_2, appliedSlot3: !!row.applied_slot_3 };
   if (type === "kod") return { id: row.id, memberId: row.member_id, weekId: row.week_id, status: row.status, points: row.points, excused: row.excused };
   return { id: row.id, memberId: row.member_id, weekId: row.week_id, status: row.status, points: row.points, excused: row.excused };
@@ -46,6 +68,7 @@ export function storeFor(type) {
   if (type === "kod") return state.kod;
   if (type === "kodgvg") return state.kodgvg;
   if (type === "stellar") return state.stellar;
+  if (type === "league") return state.league;
   return state.other;
 }
 
@@ -57,6 +80,7 @@ export function eventTypeLabel(type) {
   if (type === "kod") return "King of Desert - SVS (KOD - SVS)";
   if (type === "kodgvg") return "KOD - GVG";
   if (type === "stellar") return "Stellar Pursuit";
+  if (type === "league") return "Rift League";
   return t("subOther");
 }
 
@@ -64,6 +88,7 @@ export function eventTypeLabel(type) {
 export function entryToDbPayload(type, entry, memberId) {
   if (type === "gvg" || type === "kodgvg") return { week_id: entry.weekId, member_id: memberId, points: entry.points };
   if (type === "stellar") return { week_id: entry.weekId, member_id: memberId, points_1: Number(entry.points1) || 0, points_2: Number(entry.points2) || 0 };
+  if (type === "league") return { week_id: entry.weekId, member_id: memberId, in_roster: !!entry.inRoster, points: Number(entry.points) || 0 };
   if (type === "ss") return { week_id: entry.weekId, member_id: memberId, group_name: entry.group || null, attended: !!entry.attended, excused: !!entry.excused, applied_slot_1: !!entry.appliedSlot1, applied_slot_2: !!entry.appliedSlot2, applied_slot_3: !!entry.appliedSlot3 };
   if (type === "kod") return { week_id: entry.weekId, member_id: memberId, status: entry.status, points: entry.points, excused: !!entry.excused };
   return { week_id: entry.weekId, member_id: memberId, status: entry.status, points: entry.points, excused: !!entry.excused };
@@ -75,6 +100,7 @@ function cellInfoFor(type) {
   if (type === "gvg" || type === "kodgvg") return (store, member, week) => gvgCellInfo(store, member, week, type);
   if (type === "ss") return ssCellInfo;
   if (type === "stellar") return stellarCellInfo;
+  if (type === "league") return leagueCellInfo;
   return svsOtherCellInfo; // kod
 }
 
@@ -107,7 +133,14 @@ export function openWeekModal(type, weekId) {
   document.getElementById("weekEditId").value = weekId || "";
   const isOther = type === "other";
   document.getElementById("t_lblWeekLabel").textContent = isOther ? t("lblEventLabel") : t("lblWeekLabel");
+  document.getElementById("t_lblWeekDate").textContent = t("lblWeekDate");
+  document.getElementById("wkLeagueStatusRow").style.display = "none";
+  document.getElementById("wkLeagueHint").style.display = "none";
   const store = storeFor(type);
+  if (type === "league") {
+    openLeagueWeekModal(store, weekId);
+    return;
+  }
   if (weekId) {
     const week = store.weeks.find((w) => w.id === weekId);
     document.getElementById("weekModalTitle").textContent = isOther ? t("eventEditTitle") : t("weekEditTitle");
@@ -119,6 +152,59 @@ export function openWeekModal(type, weekId) {
     document.getElementById("wkDate").value = "";
   }
   document.getElementById("weekOverlay").classList.add("active");
+}
+
+/**
+ * Rift League: "+ Sezon Ekle" — sezon adı + ligin açıldığı (kayıt başlangıç) gün
+ * seçilir, kaydedince o sezonun 8 oturumu (bkz. config.js -> LEAGUE_SCHEDULE)
+ * tarihleriyle birlikte tek seferde oluşur. Düzenleme modunda tek bir OTURUM
+ * düzenlenir: etiket, tarih ve durum (planlandı / oynandı / oynanmadı).
+ */
+function openLeagueWeekModal(store, weekId) {
+  const statusRow = document.getElementById("wkLeagueStatusRow");
+  const hint = document.getElementById("wkLeagueHint");
+  if (weekId) {
+    const week = store.weeks.find((w) => w.id === weekId);
+    document.getElementById("weekModalTitle").textContent = t("leagueSessionEditTitle");
+    document.getElementById("t_lblWeekLabel").textContent = t("leagueSessionLabel");
+    document.getElementById("wkLabel").value = week ? week.label : "";
+    document.getElementById("wkDate").value = week ? week.date : "";
+    document.getElementById("wkLeagueStatus").value = week ? week.status : "planned";
+    statusRow.style.display = "";
+  } else {
+    const seasons = new Set(store.weeks.map((w) => w.season).filter(Boolean));
+    document.getElementById("weekModalTitle").textContent = t("leagueSeasonAddTitle");
+    document.getElementById("t_lblWeekLabel").textContent = t("leagueSeasonLabel");
+    document.getElementById("t_lblWeekDate").textContent = t("leagueSeasonDateLabel");
+    document.getElementById("wkLabel").value = t("leagueSeasonPrefix").replace("{n}", String(seasons.size + 1));
+    document.getElementById("wkDate").value = todayStr();
+    hint.textContent = t("leagueSeasonHint");
+    hint.style.display = "";
+  }
+  document.getElementById("weekOverlay").classList.add("active");
+}
+
+function addDaysIso(iso, delta) {
+  const d = new Date(iso + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Yeni bir lig sezonunun tüm oturumlarını (en fazla 8) oluşturur. */
+async function createLeagueSeason(season, openDate) {
+  const store = state.league;
+  let firstId = null;
+  for (const slot of LEAGUE_SCHEDULE) {
+    const row = await dbCreateWeek("league", {
+      label: `${season} · ${leagueStageLabel(slot.stage, slot.round)}`,
+      week_date: addDaysIso(openDate, slot.offset),
+      season, stage: slot.stage, round: slot.round, status: "planned"
+    });
+    store.weeks.push(mapWeek(row));
+    if (!firstId) firstId = row.id;
+  }
+  store.weeks.sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
+  await logActivity("created", "league_week", firstId, { name: `Rift League: ${season} (${LEAGUE_SCHEDULE.length})` }, state.currentAdminUsername);
 }
 
 export function closeWeekModal() {
@@ -134,11 +220,33 @@ export async function saveWeek() {
     return;
   }
   const weekDate = document.getElementById("wkDate").value || null;
+  if (type === "league" && !editId) {
+    if (!weekDate) {
+      showToast(t("leagueSeasonDateRequired"));
+      return;
+    }
+    if (state.league.weeks.some((w) => w.season === label)) {
+      showToast(t("leagueSeasonExists"));
+      return;
+    }
+    try {
+      await createLeagueSeason(label, weekDate);
+      closeWeekModal();
+      renderAll();
+      showToast(t("toastWeekSaved"));
+    } catch (error) {
+      console.error(error);
+      showToast("Error");
+    }
+    return;
+  }
   try {
     const store = storeFor(type);
     let savedRow;
     if (editId) {
-      savedRow = await dbUpdateWeek(type, editId, { label, week_date: weekDate });
+      const patch = { label, week_date: weekDate };
+      if (type === "league") patch.status = document.getElementById("wkLeagueStatus").value;
+      savedRow = await dbUpdateWeek(type, editId, patch);
       const index = store.weeks.findIndex((w) => w.id === editId);
       if (index >= 0) store.weeks[index] = mapWeek(savedRow);
     } else {
@@ -186,7 +294,7 @@ export function openEntryModal(type, weekId) {
   renderUnmatchedBox(null);
   const store = storeFor(type);
   const week = store.weeks.find((w) => w.id === weekId);
-  const titleKey = type === "svs" ? "entryTitleSVS" : type === "gvg" ? "entryTitleGVG" : type === "ss" ? "entryTitleSS" : type === "kod" ? "entryTitleKoD" : type === "kodgvg" ? "entryTitleKodGvg" : type === "stellar" ? "entryTitleStellar" : "entryTitleOther";
+  const titleKey = type === "svs" ? "entryTitleSVS" : type === "gvg" ? "entryTitleGVG" : type === "ss" ? "entryTitleSS" : type === "kod" ? "entryTitleKoD" : type === "kodgvg" ? "entryTitleKodGvg" : type === "stellar" ? "entryTitleStellar" : type === "league" ? "entryTitleLeague" : "entryTitleOther";
   document.getElementById("entryTitle").textContent = (week ? week.label + " — " : "") + t(titleKey);
   document.getElementById("entrySearch").value = "";
   // "Başvuru Ekran Görüntüsü Yükle" — sadece SS türünde, "başvuru" ile
@@ -203,6 +311,8 @@ export function openEntryModal(type, weekId) {
     thead.innerHTML = `<tr><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thPointsCol")}</th></tr>`;
   } else if (type === "stellar") {
     thead.innerHTML = `<tr><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("stellarSession1")}</th><th>${t("stellarSession2")}</th></tr>`;
+  } else if (type === "league") {
+    thead.innerHTML = `<tr><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("leagueInRoster")}</th><th>${t("thPointsCol")}</th></tr>`;
   } else if (type === "kod") {
     thead.innerHTML = `<tr><th>${t("thStatus")}</th><th>${t("thUsername")}</th><th>${t("thRank")}</th><th>${t("thPointsCol")}</th><th>${t("thExcused")}</th></tr>`;
   } else {
@@ -265,6 +375,14 @@ function captureEntryRowsLocalEdits() {
       const ptsInput = tr.querySelector(".pts-input");
       if (!ptsInput) return;
       localEdits[ptsInput.dataset.mid] = { points: ptsInput.value, touched: ptsInput.dataset.touched === "1" };
+    } else if (type === "league") {
+      const ptsInput = tr.querySelector(".pts-input");
+      if (!ptsInput) return;
+      localEdits[ptsInput.dataset.mid] = {
+        points: ptsInput.value,
+        inRoster: tr.querySelector(".roster-check").checked,
+        touched: ptsInput.dataset.touched === "1"
+      };
     } else if (type === "stellar") {
       const pts1Input = tr.querySelector(".pts1-input");
       const pts2Input = tr.querySelector(".pts2-input");
@@ -368,6 +486,25 @@ export function renderEntryRows() {
         <td><span class="rank-badge ${rankClass(member.rank)}" style="font-size:11px;padding:2px 8px;">${member.rank}</span></td>
         <td><input type="number" class="pts1-input" data-mid="${member.id}" value="${points1}"${touched} oninput="this.dataset.touched='1'"></td>
         <td><input type="number" class="pts2-input" data-mid="${member.id}" value="${points2}"${touched} oninput="this.dataset.touched='1'"></td>
+      </tr>`;
+    }).join("");
+  } else if (type === "league") {
+    // Katılımcı listesi (10-60 kişi) sezon boyunca kilitli: "Listede" kutusu kaydedilince
+    // aynı sezonun TÜM oturumlarına uygulanır (bkz. saveEntry). AI bir puan okuduysa üye
+    // savaş alanına girmiş demektir, o yüzden listede işaretlenir.
+    rowsEl.innerHTML = list.map((member) => {
+      const entry = store.entries.find((e) => e.memberId === member.id && e.weekId === weekId);
+      const draft = aiDraft && aiDraft[member.id];
+      const local = localEdits && localEdits[member.id];
+      const points = local ? local.points : (draft && draft.points != null ? draft.points : (entry ? (Number(entry.points) || 0) : 0));
+      const inRoster = local ? !!local.inRoster : (draft && draft.points != null ? true : (entry ? !!entry.inRoster : false));
+      const isTouched = (local && local.touched) || (draft && draft.points != null);
+      const touched = isTouched ? ' data-touched="1"' : "";
+      return `<tr>
+        <td>${escapeHtml(member.name)}</td>
+        <td><span class="rank-badge ${rankClass(member.rank)}" style="font-size:11px;padding:2px 8px;">${member.rank}</span></td>
+        <td><input type="checkbox" class="roster-check" data-mid="${member.id}" ${inRoster ? "checked" : ""}></td>
+        <td><input type="number" class="pts-input" data-mid="${member.id}" value="${points}"${touched} oninput="this.dataset.touched='1'; const c=this.closest('tr').querySelector('.roster-check'); if (Number(this.value) > 0) c.checked = true;"></td>
       </tr>`;
     }).join("");
   } else if (type === "kod") {
@@ -787,6 +924,17 @@ export async function saveEntry() {
       if (!hasExistingEntry && input1.dataset.touched !== "1" && input2.dataset.touched !== "1") return;
       payloads.push({ week_id: weekId, member_id: memberId, points_1: Number(input1.value) || 0, points_2: Number(input2.value) || 0 });
     });
+  } else if (type === "league") {
+    const invalidRow = [...document.querySelectorAll("#entryRows tr")].some((tr) => {
+      const raw = tr.querySelector(".pts-input").value.trim();
+      return raw && !isDigitsOnly(raw);
+    });
+    if (invalidRow) {
+      showToast(t("invalidNumberField"));
+      return;
+    }
+    await saveLeagueEntry(store, weekId);
+    return;
   } else if (type === "kod") {
     document.querySelectorAll("#entryRows tr").forEach((tr) => {
       const memberId = tr.querySelector(".status-select").dataset.mid;
@@ -827,6 +975,62 @@ export async function saveEntry() {
     });
     const week = store.weeks.find((w) => w.id === weekId);
     await logActivity("updated", `${type}_entries`, weekId, { name: `${eventTypeLabel(type)}: ${week ? week.label : ""} (${payloads.length} kayıt)` }, state.currentAdminUsername);
+    closeEntryModal();
+    renderAll();
+    showToast(t("toastEntrySaved"));
+  } catch (error) {
+    console.error(error);
+    showToast("Error");
+  }
+}
+
+/**
+ * Rift League oturumunu kaydeder:
+ *  1. Bu oturumun satırları — listede olan ya da zaten kaydı olan üyeler yazılır.
+ *  2. Listeye alınma/çıkarılma, aynı sezonun DİĞER oturumlarına da uygulanır
+ *     (oyunda katılımcı listesi sezon boyunca kilitli); o oturumlardaki puanlar korunur.
+ *  3. Oturum hâlâ "planlandı" durumundaysa ve en az bir listedeki üyenin puanı
+ *     varsa, oturum "oynandı" olarak işaretlenir — Katılım Yarışması sadece oynanmış
+ *     oturumları sayar (bkz. engagement.js -> leagueCountedWeeks).
+ */
+async function saveLeagueEntry(store, weekId) {
+  const week = store.weeks.find((w) => w.id === weekId);
+  const seasonWeeks = week && week.season ? store.weeks.filter((w) => w.season === week.season && w.id !== weekId) : [];
+  const payloads = [];
+  const rosterChanges = [];
+  document.querySelectorAll("#entryRows tr").forEach((tr) => {
+    const input = tr.querySelector(".pts-input");
+    const memberId = input.dataset.mid;
+    const inRoster = tr.querySelector(".roster-check").checked;
+    const points = Number(input.value) || 0;
+    const existing = store.entries.find((e) => e.memberId === memberId && e.weekId === weekId);
+    if (!existing && !inRoster && points === 0) return;
+    payloads.push({ week_id: weekId, member_id: memberId, in_roster: inRoster, points });
+    if (!existing || !!existing.inRoster !== inRoster) rosterChanges.push({ memberId, inRoster });
+  });
+  seasonWeeks.forEach((other) => {
+    rosterChanges.forEach(({ memberId, inRoster }) => {
+      const existing = store.entries.find((e) => e.memberId === memberId && e.weekId === other.id);
+      if (!existing && !inRoster) return;
+      if (existing && !!existing.inRoster === inRoster) return;
+      payloads.push({ week_id: other.id, member_id: memberId, in_roster: inRoster, points: existing ? (Number(existing.points) || 0) : 0 });
+    });
+  });
+
+  try {
+    const rows = await upsertRecordsBulk("league", payloads);
+    rows.forEach((row) => {
+      const mapped = mapEntry("league", row);
+      const index = store.entries.findIndex((e) => e.memberId === mapped.memberId && e.weekId === mapped.weekId);
+      if (index >= 0) store.entries[index] = mapped;
+      else store.entries.push(mapped);
+    });
+    const anyScore = store.entries.some((e) => e.weekId === weekId && e.inRoster && (Number(e.points) || 0) > 0);
+    if (week && week.status === "planned" && anyScore) {
+      const savedWeek = await dbUpdateWeek("league", weekId, { status: "played" });
+      Object.assign(week, mapWeek(savedWeek));
+    }
+    await logActivity("updated", "league_entries", weekId, { name: `Rift League: ${week ? week.label : ""} (${payloads.length} kayıt)` }, state.currentAdminUsername);
     closeEntryModal();
     renderAll();
     showToast(t("toastEntrySaved"));
@@ -947,6 +1151,23 @@ function buildStellarReportHtml(store, week, members) {
     + reportSection(t("legendNotJoined"), "var(--danger-ink)", absent);
 }
 
+/** Rift League oturum raporu: listedeki üyeler, eşiği (200.000) geçenler ve geçemeyenler, puana göre. Listede olmayanlar hiç gösterilmez. */
+function buildLeagueReportHtml(store, week, members) {
+  const joined = [];
+  const absent = [];
+  members.forEach((member) => {
+    const entry = memberEntryFor(store, member.id, week.id);
+    if (!entry || !entry.inRoster) return;
+    const points = Number(entry.points) || 0;
+    (points >= LEAGUE_MIN_POINTS ? joined : absent).push({ name: member.name, points });
+  });
+  const fmt = (list) => list.sort((a, b) => b.points - a.points).map((m) => `${m.name} (${formatPower(m.points)})`);
+  const statusNote = week.status === "played" ? "" : `<p class="footnote-note">${escapeHtml(t("leagueStatus_" + week.status))} — ${escapeHtml(t("leagueNotCountedNote"))}</p>`;
+  return statusNote
+    + reportSection(t("legendJoined"), "var(--success-ink)", fmt(joined))
+    + reportSection(t("leagueBelowMin"), "var(--danger-ink)", fmt(absent));
+}
+
 /** Herkesin görebildiği, salt okunur haftalık katılım/puan raporunu açar. */
 export function openWeekReportModal(type, weekId) {
   const store = storeFor(type);
@@ -956,6 +1177,7 @@ export function openWeekReportModal(type, weekId) {
   const members = filteredSortedMembers();
   const bodyHtml = type === "ss" ? buildSsReportHtml(store, week, members)
     : type === "stellar" ? buildStellarReportHtml(store, week, members)
+    : type === "league" ? buildLeagueReportHtml(store, week, members)
     : (type === "gvg" || type === "kodgvg") ? buildGvgReportHtml(store, week, members, type)
     : buildStatusReportHtml(type, store, week, members);
   document.getElementById("weekReportBody").innerHTML = bodyHtml;
@@ -1006,6 +1228,21 @@ function buildOverallReportRowStellar(store, member) {
   return { member, sortValue: den ? num / den : -1, summaryHtml: formatRatio(num, den), chips };
 }
 
+/** Rift League için üye başına özet satırı: eşiği geçtiği oturum / listede olduğu OYNANMIŞ oturum oranı (Katılım Yarışması ile aynı kural). */
+function buildOverallReportRowLeague(store, member) {
+  let num = 0;
+  let den = 0;
+  store.weeks.forEach((week) => {
+    if (week.status !== "played") return;
+    const entry = memberEntryFor(store, member.id, week.id);
+    if (!entry || !entry.inRoster) return;
+    den++;
+    if ((Number(entry.points) || 0) >= LEAGUE_MIN_POINTS) num++;
+  });
+  const chips = store.weeks.map((week) => overallReportChip(week, leagueCellInfo(store, member, week))).join("");
+  return { member, sortValue: den ? num / den : -1, summaryHtml: formatRatio(num, den), chips };
+}
+
 /** GVG için üye başına özet satırı üretir: katılım oranı yerine toplam puan anlamlıdır. */
 function buildOverallReportRowGvg(store, member, type) {
   const total = sumGvgPoints(store, member.id);
@@ -1052,9 +1289,10 @@ function renderOverallReport() {
   const rows = sortOverallReportRows(
     members.map((member) => (type === "gvg" || type === "kodgvg") ? buildOverallReportRowGvg(store, member, type)
       : type === "stellar" ? buildOverallReportRowStellar(store, member)
+      : type === "league" ? buildOverallReportRowLeague(store, member)
       : buildOverallReportRow(type, store, member))
   );
-  const valueHeaderKey = type === "gvg" ? "lbGvgTotal" : type === "kodgvg" ? "lbKodGvgTotal" : type === "stellar" ? "lbStellarRatio" : type === "ss" ? "lbSsRatio" : type === "kod" ? "lbKodRatio" : type === "svs" ? "lbSvsRatio" : "lbOtherRatio";
+  const valueHeaderKey = type === "gvg" ? "lbGvgTotal" : type === "kodgvg" ? "lbKodGvgTotal" : type === "stellar" ? "lbStellarRatio" : type === "league" ? "lbLeagueRatio" : type === "ss" ? "lbSsRatio" : type === "kod" ? "lbKodRatio" : type === "svs" ? "lbSvsRatio" : "lbOtherRatio";
 
   body.innerHTML = `
     <table>

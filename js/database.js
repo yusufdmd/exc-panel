@@ -565,6 +565,7 @@ export async function deleteAllRecordsForMember(memberId) {
     deleteRecordsForMember("kod", memberId),
     deleteRecordsForMember("kodgvg", memberId),
     deleteRecordsForMember("stellar", memberId),
+    deleteRecordsForMember("league", memberId),
     deleteRecordsForMember("other", memberId)
   ]);
   return true;

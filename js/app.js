@@ -67,6 +67,7 @@ import "./ss.js";
 import "./kod.js";
 import "./kodgvg.js";
 import "./stellar.js";
+import "./league.js";
 import { openTeamPowerReminderModal, closeTeamPowerReminderModal, toggleTeamPowerReminderMember, setAllTeamPowerReminder, sendTeamPowerReminder } from "./teamPowerReminder.js";
 
 // 400ms'den 2000ms'ye çıkarıldı (2026-11-20, egress düzeltmesiyle birlikte) -
@@ -160,6 +161,10 @@ const SECTION_LOADERS = {
     const [weeksRes, recordsRes] = await Promise.allSettled([getWeeks("stellar"), getAllRecords("stellar")]);
     return { stellar: { weeks: settledList(weeksRes).map(mapWeek), entries: settledList(recordsRes).map((r) => mapEntry("stellar", r)) } };
   },
+  league: async () => {
+    const [weeksRes, recordsRes] = await Promise.allSettled([getWeeks("league"), getAllRecords("league")]);
+    return { league: { weeks: settledList(weeksRes).map(mapWeek), entries: settledList(recordsRes).map((r) => mapEntry("league", r)) } };
+  },
   other: async () => {
     const [weeksRes, recordsRes] = await Promise.allSettled([getWeeks("other"), getAllRecords("other")]);
     return { other: { weeks: settledList(weeksRes).map(mapWeek), entries: settledList(recordsRes).map((r) => mapEntry("other", r)) } };
@@ -195,6 +200,7 @@ const TABLE_TO_SECTION = {
   kod_weeks: "kod", kod_records: "kod",
   kodgvg_weeks: "kodgvg", kodgvg_records: "kodgvg",
   stellar_weeks: "stellar", stellar_records: "stellar",
+  league_weeks: "league", league_records: "league",
   other_weeks: "other", other_records: "other",
   migration_periods: "migrationPeriods",
   migration_prospects: "migration",
