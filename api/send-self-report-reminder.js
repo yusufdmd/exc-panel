@@ -43,14 +43,41 @@ const VALID_TYPES = new Set(["svs", "kod", "kodgvg", "stellar"]);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_TEAM_POWER_RECIPIENTS = 300;
+// Oyuncuların paylaşılan site girişi — iki DM'in de sonuna eklenir (oyuncular siteyi
+// bulmakta zorlanıyordu). Şifre KODDA TUTULMAZ: Vercel'deki PLAYER_SITE_PASSWORD ortam
+// değişkeninden okunur (depoda/geçmişte kalmasın, değişince sadece Vercel güncellensin).
+// Değişken yoksa şifre satırı yazılmaz, mesaj yine gider.
+const SITE_URL = "https://exc-panel.vercel.app/panel/";
+const SITE_USERNAME = "exc";
+
+function siteLoginBlock() {
+  const lines = ["", `🌐 **Website:** ${SITE_URL}`, `👤 **Username:** \`${SITE_USERNAME}\``];
+  const password = (process.env.PLAYER_SITE_PASSWORD || "").trim();
+  if (password) lines.push(`🔑 **Password:** ${password.includes("`") ? password : "`" + password + "`"}`);
+  return lines.join("\n");
+}
+
 // İngilizce — lonca içi ortak iletişim dili (bkz. cron-reminder.js).
-const TEAM_POWER_DM = [
-  "💪 **Time to update your Team 1 (S1) power!**",
-  "Please send a screenshot of your **Team 1** screen, either way works:",
-  "• **Discord:** use `/suggest-team-power` (in the server or right here in DM)",
-  "• **Website:** https://exc-panel.vercel.app/panel/ → Members → **📸 Add Team Power**",
-  "Thank you! 🙏"
-].join("\n");
+function teamPowerDm() {
+  return [
+    "💪 **Time to update your Team 1 (S1) power!**",
+    "Please send a screenshot of your **Team 1** screen, either way works:",
+    "• **Discord:** use `/suggest-team-power` (in the server or right here in DM)",
+    "• **Website:** log in below → **Members** → **📸 Add Team Power**",
+    siteLoginBlock(),
+    "",
+    "Thank you! 🙏"
+  ].join("\n");
+}
+
+function participationDm(label) {
+  return [
+    `⏰ Looks like you haven't reported your **${label}** participation yet. Send a screenshot, either way works:`,
+    "• **Discord:** use `/report-participation` (in the server or right here in DM)",
+    "• **Website:** log in below → **Events** → **📸 Report Your Participation**",
+    siteLoginBlock()
+  ].join("\n");
+}
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -83,11 +110,12 @@ async function handleTeamPowerReminder(memberIds, res) {
   const recipients = active.filter((m) => discordByMember[m.id]);
   const skipped = active.filter((m) => !discordByMember[m.id]).map((m) => m.name);
 
+  const dmText = teamPowerDm();
   const failures = [];
   const CHUNK = 5;
   for (let i = 0; i < recipients.length; i += CHUNK) {
     const chunk = recipients.slice(i, i + CHUNK);
-    const results = await Promise.allSettled(chunk.map((m) => sendWithRetry(discordByMember[m.id], TEAM_POWER_DM)));
+    const results = await Promise.allSettled(chunk.map((m) => sendWithRetry(discordByMember[m.id], dmText)));
     results.forEach((r, j) => {
       if (r.status === "rejected") failures.push({ name: chunk[j].name, error: (r.reason && r.reason.message) || String(r.reason) });
     });
@@ -134,7 +162,7 @@ module.exports = async (req, res) => {
     }
 
     const label = EVENT_LABELS[type] || type;
-    const dmText = `⏰ Looks like you haven't reported your ${label} participation yet. Use \`/report-participation\` in the server (or here in DM) to send a screenshot!`;
+    const dmText = participationDm(label);
     const results = await Promise.allSettled(missing.map((m) => sendDirectMessage(m.discordId, dmText)));
     // Her hata, hangi üye için olduğuyla birlikte admin'e dönülür - sadece
     // başarısızlık SAYISI değil, SEBEBİ de panelde görünsün diye (ör.
