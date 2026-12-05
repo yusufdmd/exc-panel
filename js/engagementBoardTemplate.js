@@ -33,7 +33,8 @@
   ];
 
   // İki satır: tek satırda şerit, başlık arması altındaki defne dallarının üstüne taşıyordu.
-  const EVENTS_LINES = ["GVG • KoD-GVG • SVS • Sandstorm", "King of Desert - SVS (KOD - SVS) • Stellar Pursuit"];
+  // Liderliğin istediği metin ve boyut (daha büyük, kısa adlarla): küçük ve içeride kalıyordu.
+  const EVENTS_LINES = ["GVG • KoD • SVS • King of Desert", "Sandstorm • Stellar Pursuit"];
 
   // En alttaki ikonlu etkinlik şeridi arka plana çizili ve 4 etkinlikle dolu — Stellar
   // Pursuit'i eklemek için şerit koddan YENİDEN çizilir: mevcut 4 ikon arka plan
@@ -175,9 +176,9 @@
                          0 5px 8px rgba(0,0,0,.65), 0 0 14px rgba(255,196,70,.45); }
       .ebx-title-line.l1 { font-size:46px; }
       .ebx-title-line.l2 { font-size:40px; margin-top:4px; }
-      .ebx-events { position:absolute; left:406px; top:156px; width:332px; height:38px; border-radius:14px; padding-top:2px;
+      .ebx-events { position:absolute; left:396px; top:154px; width:352px; height:42px; border-radius:14px; padding-top:2px;
              background:linear-gradient(180deg, #13307e, #0b1f57); box-shadow:0 0 4px 3px #0d2463;
-             font-size:12.5px; font-weight:700; line-height:17px; color:#f3f6ff; white-space:nowrap; letter-spacing:.2px; }
+             font-size:17px; font-weight:700; line-height:19px; color:#ffffff; white-space:nowrap; letter-spacing:.2px; text-shadow:0 1px 2px rgba(0,0,0,.6); }
       .ebx-head { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:6px;
              background:#0a0814; box-shadow:0 0 3px 2px #0a0814; } /* tam opak: arka plandaki eski "Participation" yazısı sızmasın */
       .ebx-head-pct { font-size:29px; font-weight:700; line-height:1; color:var(--c); text-shadow:0 0 8px var(--c), 0 2px 0 #000; }
