@@ -10,11 +10,19 @@
 // Yetki: panelde oturum açmış ADMİN'in Supabase access token'ı gerekir
 // (bkz. api/read-screenshot.js'teki AYNI verifyAdmin deseni) - CRON_SECRET
 // değil, çünkü bu artık cron'dan değil tarayıcıdan tetikleniyor.
+//
+// İkinci mod — { kind: "teamPower", memberIds: [...] }: Üyeler sayfasındaki
+// "💪 Takım Gücü Hatırlatması" ile admin'in listeden SEÇTİĞİ üyelere "1. takım
+// (S1) gücünü güncelle" DM'i atar. Ayrı bir fonksiyon dosyası açılmadı: proje
+// Vercel Hobby planının 12 fonksiyon sınırına yakın. Discord ID'ler istemciden
+// ALINMAZ, sadece üye id'leri gelir; ID'ler burada member_discord_ids'ten
+// (service role) okunur.
 // =====================================================================
 
 const { sendDirectMessage } = require("./_lib/discordBot");
 const { findMissingMembers } = require("./_lib/selfReportGaps");
 const { EVENT_LABELS } = require("./_lib/eventTypes");
+const { sbFetchAll } = require("./_lib/supabaseAdmin");
 
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://sbzctjpthorlypfrqgte.supabase.co";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_FNxETjiXZ4tiWqzgyR0vng_vKxGGSp9";
@@ -32,6 +40,62 @@ async function verifyAdmin(token) {
 }
 
 const VALID_TYPES = new Set(["svs", "kod", "kodgvg", "stellar"]);
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_TEAM_POWER_RECIPIENTS = 300;
+// İngilizce — lonca içi ortak iletişim dili (bkz. cron-reminder.js).
+const TEAM_POWER_DM = [
+  "💪 **Time to update your Team 1 (S1) power!**",
+  "Please send a screenshot of your **Team 1** screen, either way works:",
+  "• **Discord:** use `/suggest-team-power` (in the server or right here in DM)",
+  "• **Website:** https://exc-panel.vercel.app/panel/ → Members → **📸 Add Team Power**",
+  "Thank you! 🙏"
+].join("\n");
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Tek bir DM; Discord hız sınırına (HTTP 429) takılırsa bir kez bekleyip tekrar dener. */
+async function sendWithRetry(discordId, content) {
+  try {
+    await sendDirectMessage(discordId, content);
+  } catch (error) {
+    if (!/HTTP 429/.test(String(error && error.message))) throw error;
+    await sleep(2000);
+    await sendDirectMessage(discordId, content);
+  }
+}
+
+/** Seçilen üyelere takım gücü hatırlatma DM'i atar — küçük gruplar hâlinde, Discord hız sınırına takılmamak için. */
+async function handleTeamPowerReminder(memberIds, res) {
+  if (!Array.isArray(memberIds) || !memberIds.length || memberIds.length > MAX_TEAM_POWER_RECIPIENTS || !memberIds.every((id) => typeof id === "string" && UUID_RE.test(id))) {
+    res.status(400).json({ error: "Geçersiz üye listesi." });
+    return;
+  }
+  const idList = [...new Set(memberIds)].join(",");
+  const [members, discordRows] = await Promise.all([
+    sbFetchAll(`members?id=in.(${idList})&select=id,name,is_old,is_migrated`),
+    sbFetchAll(`member_discord_ids?member_id=in.(${idList})&select=member_id,discord_id`)
+  ]);
+  const discordByMember = {};
+  discordRows.forEach((row) => { discordByMember[row.member_id] = row.discord_id; });
+  // Eski/göç etmiş üyelere ve Discord ID'si olmayanlara gönderilmez.
+  const active = members.filter((m) => !m.is_old && !m.is_migrated);
+  const recipients = active.filter((m) => discordByMember[m.id]);
+  const skipped = active.filter((m) => !discordByMember[m.id]).map((m) => m.name);
+
+  const failures = [];
+  const CHUNK = 5;
+  for (let i = 0; i < recipients.length; i += CHUNK) {
+    const chunk = recipients.slice(i, i + CHUNK);
+    const results = await Promise.allSettled(chunk.map((m) => sendWithRetry(discordByMember[m.id], TEAM_POWER_DM)));
+    results.forEach((r, j) => {
+      if (r.status === "rejected") failures.push({ name: chunk[j].name, error: (r.reason && r.reason.message) || String(r.reason) });
+    });
+    if (i + CHUNK < recipients.length) await sleep(300);
+  }
+  failures.forEach((f) => console.error(`[send-self-report-reminder] Takım gücü DM hatası (${f.name}):`, f.error));
+  res.status(200).json({ ok: true, attempted: recipients.length, failed: failures.length, failures, skipped });
+}
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -53,7 +117,11 @@ module.exports = async (req, res) => {
       return;
     }
 
-    const { type } = req.body || {};
+    const { type, kind, memberIds } = req.body || {};
+    if (kind === "teamPower") {
+      await handleTeamPowerReminder(memberIds, res);
+      return;
+    }
     if (!VALID_TYPES.has(type)) {
       res.status(400).json({ error: "Geçersiz etkinlik türü." });
       return;

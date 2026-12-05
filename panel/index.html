@@ -171,6 +171,7 @@
     <div class="subtabs">
       <div class="subtab active" data-mv="active" onclick="setMemberView('active')" id="t_subActiveMembers">Aktif Üyeler</div>
       <button class="btn-primary" onclick="openTeamPowerUploadModal()" id="t_teamPowerUploadBtn" style="margin-left:6px; padding:7px 16px; font-size:12px;">📸 Takım Gücü Ekle</button>
+      <button class="btn-ghost admin-only" onclick="openTeamPowerReminderModal()" id="t_tpReminderBtn" style="margin-left:6px; padding:7px 16px; font-size:12px;">💪 Güç Hatırlatması</button>
       <div class="subtab" data-mv="old" onclick="setMemberView('old')" id="t_subOldMembers">Eski Üyeler (OLD)</div>
       <div class="subtab" data-mv="migrated" onclick="setMemberView('migrated')" id="t_subMigratedMembers">Göç Edenler</div>
     </div>
@@ -1007,6 +1008,37 @@
     <div class="modal-actions">
       <button class="btn-ghost" onclick="closeSelfReportUploadModal()" id="t_closeSelfReportUpload">Vazgeç</button>
       <button class="btn-primary" id="selfReportUploadSubmitBtn" onclick="submitSelfReportUpload()" disabled>Gönder</button>
+    </div>
+  </div>
+</div>
+
+<!-- Takım gücü hatırlatması — admin-only (bkz. js/teamPowerReminder.js) -->
+<div class="overlay" id="teamPowerReminderOverlay">
+  <div class="modal wide">
+    <h2 id="t_tpReminderTitle">💪 Takım Gücü Hatırlatması</h2>
+    <p class="footnote-note" id="t_tpReminderDesc">Seçili oyunculara Discord'dan özel mesajla 1. takım (S1) güçlerini güncellemeleri hatırlatılır. Son 7 günde güncelleyenler seçili gelmez; Discord ID'si olmayanlara mesaj gönderilemez.</p>
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+      <button class="btn-ghost" onclick="setAllTeamPowerReminder(true)" id="t_tpReminderSelectAll" style="padding:5px 12px; font-size:12px;">Tümünü Seç</button>
+      <button class="btn-ghost" onclick="setAllTeamPowerReminder(false)" id="t_tpReminderSelectNone" style="padding:5px 12px; font-size:12px;">Hiçbirini Seçme</button>
+      <span id="teamPowerReminderCount" style="margin-left:auto; font-size:13px; font-weight:700;"></span>
+    </div>
+    <div class="table-wrap" style="max-height:55vh; overflow-y:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th id="t_tpReminderThMember">Üye</th>
+            <th id="t_tpReminderThRank">Rütbe</th>
+            <th id="t_tpReminderThLast">Son Güç Güncellemesi</th>
+            <th id="t_tpReminderThNote">Not</th>
+          </tr>
+        </thead>
+        <tbody id="teamPowerReminderRows"></tbody>
+      </table>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeTeamPowerReminderModal()" id="t_tpReminderCancel">Vazgeç</button>
+      <button class="btn-primary" onclick="sendTeamPowerReminder()" id="teamPowerReminderSendBtn">Gönder</button>
     </div>
   </div>
 </div>

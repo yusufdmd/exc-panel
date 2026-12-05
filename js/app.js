@@ -67,6 +67,7 @@ import "./ss.js";
 import "./kod.js";
 import "./kodgvg.js";
 import "./stellar.js";
+import { openTeamPowerReminderModal, closeTeamPowerReminderModal, toggleTeamPowerReminderMember, setAllTeamPowerReminder, sendTeamPowerReminder } from "./teamPowerReminder.js";
 
 // 400ms'den 2000ms'ye çıkarıldı (2026-11-20, egress düzeltmesiyle birlikte) -
 // toplu kayıt girişleri (ör. 50 üyeye SVS puanı girmek) art arda onlarca
@@ -413,6 +414,7 @@ function setLang(lang) {
 // GLOBAL BAĞLAMA (module scope -> HTML'deki inline onclick/onchange)
 // =====================================================================
 Object.assign(window, {
+  openTeamPowerReminderModal, closeTeamPowerReminderModal, toggleTeamPowerReminderMember, setAllTeamPowerReminder, sendTeamPowerReminder,
   exportBackup, importBackup, manualRefresh, liveFormatNumberInput, expandPowerShorthandInput, initPowerShorthandMode, setEventWeekSort,
   switchTab, switchSub, setMemberView, setRankFilter, setElementFilter, setSort, renderMembers,
   openMemberModal, closeMemberModal, toggleOld, toggleMigrated, markUserChanged, setTeamElement, saveMember, deleteMember, restoreMember, exportMembers,
