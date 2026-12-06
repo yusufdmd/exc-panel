@@ -28,7 +28,7 @@ import { LEAGUE_MIN_POINTS, LEAGUE_SCHEDULE } from "./config.js";
 /** Supabase hafta satırını uygulama şekline çevirir. */
 export function mapWeek(row) {
   const week = { id: row.id, label: row.label, date: row.week_date || "" };
-  // Rift League oturumları (bkz. sql/add_rift_league.sql) sezon/aşama/durum bilgisi de taşır.
+  // Rift Battlefield League oturumları (bkz. sql/add_rift_league.sql) sezon/aşama/durum bilgisi de taşır.
   if (row.stage !== undefined) {
     week.season = row.season || "";
     week.stage = row.stage;
@@ -80,7 +80,7 @@ export function eventTypeLabel(type) {
   if (type === "kod") return "King of Desert - SVS (KOD - SVS)";
   if (type === "kodgvg") return "KOD - GVG";
   if (type === "stellar") return "Stellar Pursuit";
-  if (type === "league") return "Rift League";
+  if (type === "league") return "Rift Battlefield League";
   return t("subOther");
 }
 
@@ -155,7 +155,7 @@ export function openWeekModal(type, weekId) {
 }
 
 /**
- * Rift League: "+ Sezon Ekle" — sezon adı + ligin açıldığı (kayıt başlangıç) gün
+ * Rift Battlefield League: "+ Sezon Ekle" — sezon adı + ligin açıldığı (kayıt başlangıç) gün
  * seçilir, kaydedince o sezonun 8 oturumu (bkz. config.js -> LEAGUE_SCHEDULE)
  * tarihleriyle birlikte tek seferde oluşur. Düzenleme modunda tek bir OTURUM
  * düzenlenir: etiket, tarih ve durum (planlandı / oynandı / oynanmadı).
@@ -204,7 +204,7 @@ async function createLeagueSeason(season, openDate) {
     if (!firstId) firstId = row.id;
   }
   store.weeks.sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999"));
-  await logActivity("created", "league_week", firstId, { name: `Rift League: ${season} (${LEAGUE_SCHEDULE.length})` }, state.currentAdminUsername);
+  await logActivity("created", "league_week", firstId, { name: `Rift Battlefield League: ${season} (${LEAGUE_SCHEDULE.length})` }, state.currentAdminUsername);
 }
 
 export function closeWeekModal() {
@@ -985,7 +985,7 @@ export async function saveEntry() {
 }
 
 /**
- * Rift League oturumunu kaydeder:
+ * Rift Battlefield League oturumunu kaydeder:
  *  1. Bu oturumun satırları — listede olan ya da zaten kaydı olan üyeler yazılır.
  *  2. Listeye alınma/çıkarılma, aynı sezonun DİĞER oturumlarına da uygulanır
  *     (oyunda katılımcı listesi sezon boyunca kilitli); o oturumlardaki puanlar korunur.
@@ -1030,7 +1030,7 @@ async function saveLeagueEntry(store, weekId) {
       const savedWeek = await dbUpdateWeek("league", weekId, { status: "played" });
       Object.assign(week, mapWeek(savedWeek));
     }
-    await logActivity("updated", "league_entries", weekId, { name: `Rift League: ${week ? week.label : ""} (${payloads.length} kayıt)` }, state.currentAdminUsername);
+    await logActivity("updated", "league_entries", weekId, { name: `Rift Battlefield League: ${week ? week.label : ""} (${payloads.length} kayıt)` }, state.currentAdminUsername);
     closeEntryModal();
     renderAll();
     showToast(t("toastEntrySaved"));
@@ -1151,7 +1151,7 @@ function buildStellarReportHtml(store, week, members) {
     + reportSection(t("legendNotJoined"), "var(--danger-ink)", absent);
 }
 
-/** Rift League oturum raporu: listedeki üyeler, eşiği (200.000) geçenler ve geçemeyenler, puana göre. Listede olmayanlar hiç gösterilmez. */
+/** Rift Battlefield League oturum raporu: listedeki üyeler, eşiği (200.000) geçenler ve geçemeyenler, puana göre. Listede olmayanlar hiç gösterilmez. */
 function buildLeagueReportHtml(store, week, members) {
   const joined = [];
   const absent = [];
@@ -1228,7 +1228,7 @@ function buildOverallReportRowStellar(store, member) {
   return { member, sortValue: den ? num / den : -1, summaryHtml: formatRatio(num, den), chips };
 }
 
-/** Rift League için üye başına özet satırı: eşiği geçtiği oturum / listede olduğu OYNANMIŞ oturum oranı (Katılım Yarışması ile aynı kural). */
+/** Rift Battlefield League için üye başına özet satırı: eşiği geçtiği oturum / listede olduğu OYNANMIŞ oturum oranı (Katılım Yarışması ile aynı kural). */
 function buildOverallReportRowLeague(store, member) {
   let num = 0;
   let den = 0;

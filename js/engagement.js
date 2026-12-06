@@ -52,7 +52,7 @@ const isStellarPoint = (e) => !!e && ((Number(e.points1) || 0) > 0 || (Number(e.
 const isSsPoint = (e) => !!e && !!e.group && !!e.attended;
 const isSsApplicable = (e) => !!e && !!e.group;
 /**
- * Rift League: OTURUM başına değerlendirilir (her oynanan oturum ayrı 1 puan). Sadece
+ * Rift Battlefield League: OTURUM başına değerlendirilir (her oynanan oturum ayrı 1 puan). Sadece
  * katılımcı listesindeki üyeler için sayılır (listede değilse hesaba hiç girmez, SS gibi);
  * listedeyse puanı LEAGUE_MIN_POINTS (200.000) ve üzeri -> 1/1, altı (sırası gelmeyen
  * dahil) -> 0/1. Sadece "oynandı" durumundaki oturumlar sayılır (bkz. leagueCountedWeeks).
@@ -237,7 +237,7 @@ export function renderEngagement() {
           <th onclick="setEngagementSort('gvgPoints')">GVG</th>
           <th onclick="setEngagementSort('kodGvgPoints')">KOD - GVG</th>
           <th onclick="setEngagementSort('stellarPoints')">Stellar Pursuit</th>
-          <th onclick="setEngagementSort('leaguePoints')">Rift League</th>
+          <th onclick="setEngagementSort('leaguePoints')">Rift Battlefield League</th>
           <th onclick="setEngagementSort('total')">${t("thEngagementTotal")}</th>
         </tr>
       </thead>
@@ -688,7 +688,7 @@ export function openEngagementReportModal() {
           <th>GVG</th>
           <th>KOD - GVG</th>
           <th>Stellar Pursuit</th>
-          <th>Rift League</th>
+          <th>Rift Battlefield League</th>
         </tr>
       </thead>
       <tbody>

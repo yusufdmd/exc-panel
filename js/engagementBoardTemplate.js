@@ -43,13 +43,14 @@
   // ikonu SVG olarak çizilir (bkz. METEOR_SVG).
   // Arka plandaki orijinal şeridin lacivert gövdesiyle aynı yer/renk (görselden ölçüldü, ~#021b56) —
   // kesilen ikonların arka planı yeni şeritle birebir kaynaşsın, etraflarında kutu görünmesin.
-  const BOTTOM_STRIP = { x: 140, y: 1469, w: 698, h: 42 };
+  const BOTTOM_STRIP = { x: 136, y: 1469, w: 706, h: 42 };
   const BOTTOM_EVENTS = [
     { label: "GVG Participation", icon: { x: 150, y: 1471, w: 42, h: 36 } },
     { label: "SVS Attendance", icon: { x: 325, y: 1473, w: 38, h: 38 } },
     { label: "King of Desert Fight", icon: { x: 475, y: 1475, w: 49, h: 33 } },
     { label: "Sandstorm Vote / Participation", icon: { x: 655, y: 1475, w: 48, h: 31 } },
-    { label: "Stellar Pursuit", meteor: true }
+    { label: "Stellar Pursuit", svg: "meteor" },
+    { label: "Rift Battlefield League", svg: "rift" }
   ];
   // Oyundaki Stellar Pursuit ikonuna benzer: altıgen çerçeve içinde, koyu gökyüzünde alevli bir göktaşı.
   const METEOR_SVG = `<svg viewBox="0 0 40 44" width="31" height="34" xmlns="http://www.w3.org/2000/svg">
@@ -74,6 +75,32 @@
     </g>
     <path d="M20 2 L37 11.5 V32.5 L20 42 L3 32.5 V11.5 Z" fill="none" stroke="#e3ecff" stroke-width="1.6"/>
   </svg>`;
+
+  // Oyundaki Rift Battlefield League görseline benzer: altıgen çerçeve içinde gün batımında çöl,
+  // piramitler ve önde çaprazlanmış iki altın tırpan (Anubis savaşçılarının silahları).
+  const RIFT_SVG = `<svg viewBox="0 0 40 44" width="31" height="34" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="ebxRiftSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a3d6e"/><stop offset=".45" stop-color="#f08a3c"/><stop offset=".8" stop-color="#ffd27a"/><stop offset="1" stop-color="#e0a050"/></linearGradient>
+      <radialGradient id="ebxRiftSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#fff1b8"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="ebxRiftGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#9a5a0c"/></linearGradient>
+      <clipPath id="ebxRiftHex"><path d="M20 2 L37 11.5 V32.5 L20 42 L3 32.5 V11.5 Z"/></clipPath>
+    </defs>
+    <path d="M20 2 L37 11.5 V32.5 L20 42 L3 32.5 V11.5 Z" fill="url(#ebxRiftSky)"/>
+    <g clip-path="url(#ebxRiftHex)">
+      <circle cx="20" cy="24" r="10" fill="url(#ebxRiftSun)"/>
+      <path d="M4 33 L13 24 L22 33 Z" fill="#7a3b16" opacity=".85"/>
+      <path d="M17 33 L26 26 L35 33 Z" fill="#8c4a1c" opacity=".8"/>
+      <rect x="0" y="32.5" width="40" height="12" fill="#b9732f"/>
+      <path d="M10 38 L27 13" stroke="#3a2410" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M30 38 L13 13" stroke="#3a2410" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M10 38 L27 13" stroke="url(#ebxRiftGold)" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M30 38 L13 13" stroke="url(#ebxRiftGold)" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M26.5 13.5 C30.5 9 34.5 11.5 33.5 18.5 C32.5 14.5 30 13 26.5 13.5 Z" fill="url(#ebxRiftGold)" stroke="#5a3408" stroke-width=".6"/>
+      <path d="M13.5 13.5 C9.5 9 5.5 11.5 6.5 18.5 C7.5 14.5 10 13 13.5 13.5 Z" fill="url(#ebxRiftGold)" stroke="#5a3408" stroke-width=".6"/>
+    </g>
+    <path d="M20 2 L37 11.5 V32.5 L20 42 L3 32.5 V11.5 Z" fill="none" stroke="#e3ecff" stroke-width="1.6"/>
+  </svg>`;
+  const EVENT_SVGS = { meteor: METEOR_SVG, rift: RIFT_SVG };
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -189,7 +216,7 @@
          kesik bir dikdörtgen olarak görünmesinler. */
       .ebx-bottom-icon { flex:none; background-image:url('${opts.bgUrl}'); background-repeat:no-repeat; background-size:${BOARD_WIDTH}px ${BOARD_HEIGHT}px;
              -webkit-mask-image:radial-gradient(ellipse at center, #000 58%, transparent 100%); mask-image:radial-gradient(ellipse at center, #000 58%, transparent 100%); }
-      .ebx-bottom-label { font-size:9.5px; line-height:1.15; color:#f3f6ff; text-transform:uppercase; letter-spacing:.1px; max-width:86px; text-align:left;
+      .ebx-bottom-label { font-size:8.5px; line-height:1.15; color:#f3f6ff; text-transform:uppercase; letter-spacing:.1px; max-width:72px; text-align:left;
              text-shadow:0 1px 2px rgba(0,0,0,.7); }
       .ebx-period { position:absolute; left:50%; transform:translateX(-50%); bottom:14px; padding:5px 18px; border-radius:16px; white-space:nowrap;
              background:rgba(8,16,48,.88); border:1px solid #e0b64a; color:#ffe6a0; font-size:14px; font-weight:700; box-shadow:0 2px 8px rgba(0,0,0,.6); }
@@ -197,8 +224,8 @@
     <div class="ebx" style="background-image:url('${opts.bgUrl}');">
       ${heads}
       ${bodies}
-      <div class="ebx-bottom">${BOTTOM_EVENTS.map((ev) => `<div class="ebx-bottom-item">${ev.meteor
-        ? METEOR_SVG
+      <div class="ebx-bottom">${BOTTOM_EVENTS.map((ev) => `<div class="ebx-bottom-item">${ev.svg
+        ? EVENT_SVGS[ev.svg]
         : `<div class="ebx-bottom-icon" style="width:${ev.icon.w}px; height:${ev.icon.h}px; background-position:-${ev.icon.x}px -${ev.icon.y}px;"></div>`
       }<div class="ebx-bottom-label">${escapeHtml(ev.label)}</div></div>`).join("")}</div>
       ${opts.periodLine ? `<div class="ebx-period">${escapeHtml(opts.periodLine)}</div>` : ""}
